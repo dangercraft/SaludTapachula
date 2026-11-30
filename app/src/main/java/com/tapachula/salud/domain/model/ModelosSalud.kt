@@ -58,3 +58,12 @@ data class ConsejoSalud(
     val recomendaciones: List<String>,
     val cuandoAcudirAUrgencias: String
 )
+
+data class GuiaPrimerosAuxilios(
+    val id: String,
+    val titulo: String,
+    val nivelUrgencia: String,
+    val resumen: String,
+    val pasos: List<String>,
+    val noHacer: List<String>
+)

@@ -35,6 +35,7 @@ data class RegistroToma(
     val nombre: String,
     val dosis: String,
     val tipo: TipoRecordatorio,
+    val perfilPersona: String = "Personal",
     val timestampMs: Long
 )
 
@@ -49,7 +50,10 @@ data class RecordatorioMedicamento(
     val minuto: Int,
     val siguienteDisparoMs: Long,
     val ultimaTomaMs: Long? = null,
-    val activo: Boolean = true
+    val activo: Boolean = true,
+    val perfilPersona: String = "Personal",
+    val pastillasRestantes: Int? = null,
+    val avisoResurtidoUmbral: Int = 3
 )
 
 class MedicationAlarmManager(context: Context) {
@@ -121,7 +125,10 @@ class MedicationAlarmManager(context: Context) {
         tipo: TipoRecordatorio,
         cadaHoras: Int,
         hora: Int,
-        minuto: Int
+        minuto: Int,
+        perfilPersona: String = "Personal",
+        pastillasRestantes: Int? = null,
+        avisoResurtidoUmbral: Int = 3
     ): RecordatorioMedicamento {
         val nuevoId = idExistente ?: ((System.currentTimeMillis() % 1_000_000L).toInt().coerceAtLeast(100))
         val disparo = calcularProximoDisparo(hora, minuto, cadaHoras)
@@ -137,7 +144,10 @@ class MedicationAlarmManager(context: Context) {
             minuto = minuto,
             siguienteDisparoMs = disparo,
             ultimaTomaMs = _recordatorios.value.find { it.id == idExistente }?.ultimaTomaMs,
-            activo = true
+            activo = true,
+            perfilPersona = perfilPersona.trim().ifBlank { "Personal" },
+            pastillasRestantes = pastillasRestantes,
+            avisoResurtidoUmbral = avisoResurtidoUmbral.coerceAtLeast(1)
         )
 
         val actualizada = _recordatorios.value.filterNot { it.id == nuevoId } + nuevo
@@ -172,11 +182,21 @@ class MedicationAlarmManager(context: Context) {
     fun marcarComoTomado(id: Int) {
         val actual = _recordatorios.value.find { it.id == id } ?: return
         val ahora = System.currentTimeMillis()
+        val stockRestante = actual.pastillasRestantes?.let { (it - 1).coerceAtLeast(0) }
         val actualizado = if (actual.cadaHoras > 0) {
             val proximo = calcularSiguienteDesde(ahora, actual.cadaHoras, actual.hora, actual.minuto)
-            actual.copy(ultimaTomaMs = ahora, siguienteDisparoMs = proximo, activo = true)
+            actual.copy(
+                ultimaTomaMs = ahora,
+                siguienteDisparoMs = proximo,
+                activo = true,
+                pastillasRestantes = stockRestante
+            )
         } else {
-            actual.copy(ultimaTomaMs = ahora, activo = false)
+            actual.copy(
+                ultimaTomaMs = ahora,
+                activo = false,
+                pastillasRestantes = stockRestante
+            )
         }
         registrarEnBitacora(actual, ahora)
         persistirYActualizar(
@@ -198,6 +218,7 @@ class MedicationAlarmManager(context: Context) {
             nombre = r.nombre,
             dosis = r.dosis,
             tipo = r.tipo,
+            perfilPersona = r.perfilPersona,
             timestampMs = timestampMs
         )
         val actualizada = (listOf(nuevo) + _historialTomas.value)
@@ -217,7 +238,7 @@ class MedicationAlarmManager(context: Context) {
         return buildString {
             appendLine("📋 *Bitácora de Tomas y Recordatorios — Salud Tapachula*")
             items.take(50).forEach { reg ->
-                appendLine("• ${fmt.format(Date(reg.timestampMs))} — ${reg.nombre} (${reg.dosis}) [${reg.tipo.etiqueta}]")
+                appendLine("• ${fmt.format(Date(reg.timestampMs))} [${reg.perfilPersona}] — ${reg.nombre} (${reg.dosis}) [${reg.tipo.etiqueta}]")
             }
         }.trim()
     }
@@ -287,14 +308,18 @@ class MedicationAlarmManager(context: Context) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
-        val titulo = if (recordatorio.tipo == TipoRecordatorio.CITA) {
-            "Recordatorio de cita: ${recordatorio.nombre}"
-        } else {
-            "Hora de tu medicina: ${recordatorio.nombre}"
+        val titulo = when (recordatorio.tipo) {
+            TipoRecordatorio.CITA -> "Cita (${recordatorio.perfilPersona}): ${recordatorio.nombre}"
+            TipoRecordatorio.MASCOTA -> "Mascota: ${recordatorio.nombre}"
+            TipoRecordatorio.MEDICAMENTO -> "Hora de medicina (${recordatorio.perfilPersona}): ${recordatorio.nombre}"
         }
         val detalle = buildString {
             append(recordatorio.dosis)
             if (recordatorio.notas.isNotBlank()) append(" · ${recordatorio.notas}")
+            val stock = recordatorio.pastillasRestantes
+            if (stock != null && stock <= recordatorio.avisoResurtidoUmbral) {
+                append(" · ⚠️ Resurtir pronto (quedan $stock)")
+            }
         }
 
         val notif = NotificationCompat.Builder(appContext, CHANNEL_ID)
@@ -415,6 +440,9 @@ class MedicationAlarmManager(context: Context) {
                     put("siguienteDisparoMs", r.siguienteDisparoMs)
                     put("ultimaTomaMs", r.ultimaTomaMs ?: JSONObject.NULL)
                     put("activo", r.activo)
+                    put("perfilPersona", r.perfilPersona)
+                    put("pastillasRestantes", r.pastillasRestantes ?: JSONObject.NULL)
+                    put("avisoResurtidoUmbral", r.avisoResurtidoUmbral)
                 }
             )
         }
@@ -433,6 +461,7 @@ class MedicationAlarmManager(context: Context) {
                     put("nombre", h.nombre)
                     put("dosis", h.dosis)
                     put("tipo", h.tipo.name)
+                    put("perfilPersona", h.perfilPersona)
                     put("timestampMs", h.timestampMs)
                 }
             )
@@ -461,6 +490,7 @@ class MedicationAlarmManager(context: Context) {
                             nombre = o.optString("nombre", "Medicamento"),
                             dosis = o.optString("dosis", "1 dosis"),
                             tipo = tipo,
+                            perfilPersona = o.optString("perfilPersona", "Personal"),
                             timestampMs = ts
                         )
                     )
@@ -480,6 +510,7 @@ class MedicationAlarmManager(context: Context) {
                     val tipo = TipoRecordatorio.values().find { it.name == tipoStr }
                         ?: TipoRecordatorio.MEDICAMENTO
                     val ultima = if (o.isNull("ultimaTomaMs")) null else o.optLong("ultimaTomaMs")
+                    val stock = if (o.isNull("pastillasRestantes")) null else o.optInt("pastillasRestantes")
                     add(
                         RecordatorioMedicamento(
                             id = o.optInt("id"),
@@ -492,7 +523,10 @@ class MedicationAlarmManager(context: Context) {
                             minuto = o.optInt("minuto", 0),
                             siguienteDisparoMs = o.optLong("siguienteDisparoMs", System.currentTimeMillis()),
                             ultimaTomaMs = ultima,
-                            activo = o.optBoolean("activo", true)
+                            activo = o.optBoolean("activo", true),
+                            perfilPersona = o.optString("perfilPersona", "Personal"),
+                            pastillasRestantes = stock,
+                            avisoResurtidoUmbral = o.optInt("avisoResurtidoUmbral", 3)
                         )
                     )
                 }

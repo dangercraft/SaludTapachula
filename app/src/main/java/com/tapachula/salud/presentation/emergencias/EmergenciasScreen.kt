@@ -3,6 +3,7 @@ package com.tapachula.salud.presentation.emergencias
 import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -22,7 +23,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.HealthAndSafety
+import androidx.compose.material.icons.rounded.MedicalInformation
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.Shield
@@ -36,7 +40,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -47,7 +53,9 @@ import androidx.compose.ui.unit.dp
 import com.tapachula.salud.data.local.UserHealthPrefsManager
 import com.tapachula.salud.data.repository.SaludTapachulaRepository
 import com.tapachula.salud.domain.model.ContactoEmergencia
+import com.tapachula.salud.domain.model.GuiaPrimerosAuxilios
 import com.tapachula.salud.presentation.theme.LocalAppExtraColors
+import com.tapachula.salud.presentation.theme.LocalAppStrings
 import com.tapachula.salud.util.CentroActionsHelper
 
 @Composable
@@ -58,25 +66,34 @@ fun EmergenciasScreen(
 ) {
     val context = LocalContext.current
     val extraColors = LocalAppExtraColors.current
+    val strings = LocalAppStrings.current
     val contactos = remember { repository.obtenerContactosEmergencia() }
+    val guiasAuxilios = remember { repository.obtenerGuiasPrimerosAuxilios() }
     val fichaIce by userHealthPrefsManager.fichaIce.collectAsState()
 
-    val sosLocationLauncher = rememberLauncherForActivityResult(
+    val sosShareLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        CentroActionsHelper.llamarEmergenciaDirecta(context)
+    }
+
+    val sosPermsLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) {
         val ubicacion = CentroActionsHelper.obtenerUltimaUbicacion(context)
-        CentroActionsHelper.enviarAlertaSos(context, fichaIce, ubicacion)
+        sosShareLauncher.launch(CentroActionsHelper.crearIntentAlertaSos(fichaIce, ubicacion))
     }
 
-    fun enviarSos() {
+    fun enviarSosYLlamar() {
         if (CentroActionsHelper.tienePermisoUbicacion(context)) {
             val ubicacion = CentroActionsHelper.obtenerUltimaUbicacion(context)
-            CentroActionsHelper.enviarAlertaSos(context, fichaIce, ubicacion)
+            sosShareLauncher.launch(CentroActionsHelper.crearIntentAlertaSos(fichaIce, ubicacion))
         } else {
-            sosLocationLauncher.launch(
+            sosPermsLauncher.launch(
                 arrayOf(
                     Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                    Manifest.permission.CALL_PHONE
                 )
             )
         }
@@ -163,7 +180,7 @@ fun EmergenciasScreen(
                     Spacer(Modifier.height(10.dp))
 
                     OutlinedButton(
-                        onClick = { enviarSos() },
+                        onClick = { enviarSosYLlamar() },
                         colors = ButtonDefaults.outlinedButtonColors(
                             contentColor = Color.White
                         ),
@@ -180,7 +197,7 @@ fun EmergenciasScreen(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "Enviar alerta SOS (GPS + Ficha ICE)",
+                            text = strings.botonSosGpsIce,
                             fontWeight = FontWeight.SemiBold,
                             style = MaterialTheme.typography.labelLarge
                         )
@@ -205,6 +222,32 @@ fun EmergenciasScreen(
                 onLlamar = { llamar(contacto.telefono) },
                 onLlamarAlt = { contacto.telefonoAlternativo?.let { llamar(it) } }
             )
+        }
+
+        // GUÍAS INTERACTIVAS DE PRIMEROS AUXILIOS SIN INTERNET
+        item {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(top = 6.dp)
+            ) {
+                Icon(
+                    Icons.Rounded.MedicalInformation,
+                    contentDescription = null,
+                    tint = extraColors.danger,
+                    modifier = Modifier.size(20.dp)
+                )
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = strings.primerosAuxiliosTitulo,
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+            }
+        }
+
+        items(guiasAuxilios, key = { it.id }) { guia ->
+            TarjetaPrimerAuxilio(guia = guia)
         }
 
         // PROTOCOLO DE ACTUACIÓN
@@ -386,6 +429,87 @@ private fun TarjetaContactoEmergencia(
                     Icon(Icons.Rounded.Call, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     Text("Llamar", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TarjetaPrimerAuxilio(guia: GuiaPrimerosAuxilios) {
+    val extraColors = LocalAppExtraColors.current
+    var expandida by remember { mutableStateOf(false) }
+
+    Surface(
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surface,
+        border = BorderStroke(0.75.dp, extraColors.hairlineBorder),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .clickable { expandida = !expandida }
+    ) {
+        Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = guia.titulo,
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold
+                    )
+                    Text(
+                        text = guia.nivelUrgencia,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = extraColors.danger,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+                Icon(
+                    imageVector = if (expandida) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Text(
+                text = guia.resumen,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            AnimatedVisibility(visible = expandida) {
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = "Qué hacer paso a paso:",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = extraColors.success
+                    )
+                    guia.pasos.forEachIndexed { idx, paso ->
+                        Text(
+                            text = "${idx + 1}. $paso",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        text = "Qué NO hacer:",
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = extraColors.danger
+                    )
+                    guia.noHacer.forEach { evitar ->
+                        Text(
+                            text = "• $evitar",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
                 }
             }
         }

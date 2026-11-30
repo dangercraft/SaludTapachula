@@ -1,11 +1,17 @@
 package com.tapachula.salud.data.local
 
 import android.content.Context
+import android.net.Uri
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import org.json.JSONArray
 import org.json.JSONObject
+import java.io.File
+import java.io.FileOutputStream
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 data class FichaMedicaIce(
     val nombreCompleto: String = "",
@@ -28,16 +34,52 @@ data class MascotaPerfil(
     val ultimaDesparasitacion: String = ""
 )
 
+enum class TipoSignoVital(val etiqueta: String, val unidad: String) {
+    PRESION("Presión arterial", "mmHg"),
+    GLUCOSA("Glucosa", "mg/dL"),
+    TEMPERATURA("Temperatura", "°C")
+}
+
+enum class SemaforoVital(val etiqueta: String) {
+    NORMAL("Normal"),
+    PRECAUCION("Precaución"),
+    URGENCIA("Acudir a urgencias")
+}
+
+data class LecturaVital(
+    val id: Long,
+    val perfil: String,
+    val tipo: TipoSignoVital,
+    val valorPrincipal: Double,
+    val valorSecundario: Double? = null,
+    val contexto: String = "",
+    val timestampMs: Long
+)
+
+data class RecetaGuardada(
+    val id: String,
+    val titulo: String,
+    val notas: String,
+    val rutaArchivo: String,
+    val fechaMs: Long
+)
+
 class UserHealthPrefsManager(context: Context) {
 
     companion object {
         private const val PREFS_NAME = "salud_tapachula_user_prefs"
         private const val KEY_FAVORITOS = "centros_favoritos_ids"
         private const val KEY_FICHA_ICE = "ficha_medica_ice_json"
+        private const val KEY_FICHAS_MAP = "fichas_medicas_por_perfil_json"
+        private const val KEY_PERFILES_LISTA = "perfiles_familiares_json"
+        private const val KEY_PERFIL_ACTIVO = "perfil_familiar_activo"
         private const val KEY_MAPA_SOLO_OFFLINE = "mapa_solo_offline"
         private const val KEY_LARGE_TEXT = "modo_letra_grande"
+        private const val KEY_IDIOMA = "idioma_codigo"
         private const val KEY_TIENE_MASCOTAS = "tiene_mascotas"
         private const val KEY_MASCOTAS_JSON = "mascotas_json"
+        private const val KEY_VITALES_JSON = "signos_vitales_json"
+        private const val KEY_RECETAS_JSON = "recetas_guardadas_json"
     }
 
     private val appContext = context.applicationContext
@@ -46,7 +88,18 @@ class UserHealthPrefsManager(context: Context) {
     private val _favoritosIds = MutableStateFlow(cargarFavoritos())
     val favoritosIds: StateFlow<Set<String>> = _favoritosIds.asStateFlow()
 
-    private val _fichaIce = MutableStateFlow(cargarFichaIce())
+    private val _perfilesFamiliares = MutableStateFlow(cargarPerfilesFamiliares())
+    val perfilesFamiliares: StateFlow<List<String>> = _perfilesFamiliares.asStateFlow()
+
+    private val _perfilActivo = MutableStateFlow(
+        prefs.getString(KEY_PERFIL_ACTIVO, "Personal") ?: "Personal"
+    )
+    val perfilActivo: StateFlow<String> = _perfilActivo.asStateFlow()
+
+    private val _fichasPorPerfil = MutableStateFlow(cargarFichasPorPerfil())
+    private val _fichaIce = MutableStateFlow(
+        _fichasPorPerfil.value[_perfilActivo.value] ?: FichaMedicaIce()
+    )
     val fichaIce: StateFlow<FichaMedicaIce> = _fichaIce.asStateFlow()
 
     private val _mapaSoloOffline = MutableStateFlow(prefs.getBoolean(KEY_MAPA_SOLO_OFFLINE, false))
@@ -55,11 +108,26 @@ class UserHealthPrefsManager(context: Context) {
     private val _largeTextMode = MutableStateFlow(prefs.getBoolean(KEY_LARGE_TEXT, false))
     val largeTextMode: StateFlow<Boolean> = _largeTextMode.asStateFlow()
 
+    private val _idiomaCodigo = MutableStateFlow(prefs.getString(KEY_IDIOMA, "es") ?: "es")
+    val idiomaCodigo: StateFlow<String> = _idiomaCodigo.asStateFlow()
+
     private val _tieneMascotas = MutableStateFlow(prefs.getBoolean(KEY_TIENE_MASCOTAS, false))
     val tieneMascotas: StateFlow<Boolean> = _tieneMascotas.asStateFlow()
 
     private val _mascotas = MutableStateFlow(cargarMascotas())
     val mascotas: StateFlow<List<MascotaPerfil>> = _mascotas.asStateFlow()
+
+    private val _lecturasVitales = MutableStateFlow(cargarVitales())
+    val lecturasVitales: StateFlow<List<LecturaVital>> = _lecturasVitales.asStateFlow()
+
+    private val _recetasGuardadas = MutableStateFlow(cargarRecetas())
+    val recetasGuardadas: StateFlow<List<RecetaGuardada>> = _recetasGuardadas.asStateFlow()
+
+    fun toggleIdioma() {
+        val next = if (_idiomaCodigo.value == "es") "en" else "es"
+        prefs.edit().putString(KEY_IDIOMA, next).apply()
+        _idiomaCodigo.value = next
+    }
 
     fun toggleLargeTextMode() {
         val next = !_largeTextMode.value
@@ -72,6 +140,185 @@ class UserHealthPrefsManager(context: Context) {
         _tieneMascotas.value = tiene
     }
 
+    fun toggleMapaSoloOffline() {
+        val next = !_mapaSoloOffline.value
+        prefs.edit().putBoolean(KEY_MAPA_SOLO_OFFLINE, next).apply()
+        _mapaSoloOffline.value = next
+    }
+
+    fun calcularCacheMapaMb(): Double {
+        val dir = File(appContext.filesDir, "osmdroid")
+        if (!dir.exists()) return 0.0
+        val bytes = dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
+        return bytes / (1024.0 * 1024.0)
+    }
+
+    // --- Perfiles Familiares + Ficha ICE ---
+    fun seleccionarPerfil(nombre: String) {
+        val limpio = nombre.trim().ifBlank { "Personal" }
+        prefs.edit().putString(KEY_PERFIL_ACTIVO, limpio).apply()
+        _perfilActivo.value = limpio
+        _fichaIce.value = _fichasPorPerfil.value[limpio] ?: FichaMedicaIce()
+    }
+
+    fun agregarPerfilFamiliar(nombre: String) {
+        val limpio = nombre.trim()
+        if (limpio.isBlank()) return
+        if (_perfilesFamiliares.value.any { it.equals(limpio, ignoreCase = true) }) {
+            seleccionarPerfil(_perfilesFamiliares.value.first { it.equals(limpio, ignoreCase = true) })
+            return
+        }
+        val nueva = _perfilesFamiliares.value + limpio
+        prefs.edit().putString(KEY_PERFILES_LISTA, JSONArray(nueva).toString()).apply()
+        _perfilesFamiliares.value = nueva
+        seleccionarPerfil(limpio)
+    }
+
+    fun guardarFichaIce(ficha: FichaMedicaIce, perfil: String = _perfilActivo.value) {
+        val limpia = ficha.copy(
+            nombreCompleto = ficha.nombreCompleto.trim(),
+            tipoSangre = ficha.tipoSangre.trim(),
+            alergias = ficha.alergias.trim(),
+            padecimientos = ficha.padecimientos.trim(),
+            nssOCurp = ficha.nssOCurp.trim(),
+            contactoNombre = ficha.contactoNombre.trim(),
+            contactoTelefono = ficha.contactoTelefono.trim()
+        )
+        val mapa = _fichasPorPerfil.value.toMutableMap()
+        mapa[perfil] = limpia
+        val rootObj = JSONObject()
+        mapa.forEach { (k, v) -> rootObj.put(k, fichaToJson(v)) }
+        prefs.edit().putString(KEY_FICHAS_MAP, rootObj.toString()).apply()
+        _fichasPorPerfil.value = mapa
+        if (perfil == _perfilActivo.value) {
+            _fichaIce.value = limpia
+        }
+    }
+
+    fun generarTextoCompartibleIce(): String {
+        val f = _fichaIce.value
+        return buildString {
+            appendLine("🆘 *FICHA MÉDICA DE EMERGENCIA (ICE — ${_perfilActivo.value})*")
+            if (f.nombreCompleto.isNotBlank()) appendLine("Paciente: ${f.nombreCompleto}")
+            if (f.tipoSangre.isNotBlank()) appendLine("Tipo de sangre: ${f.tipoSangre}")
+            if (f.alergias.isNotBlank()) appendLine("Alergias: ${f.alergias}")
+            if (f.padecimientos.isNotBlank()) appendLine("Padecimientos / Medicación: ${f.padecimientos}")
+            if (f.nssOCurp.isNotBlank()) appendLine("NSS / CURP: ${f.nssOCurp}")
+            if (f.contactoNombre.isNotBlank() || f.contactoTelefono.isNotBlank()) {
+                append("Contacto de emergencia: ${f.contactoNombre} (${f.contactoTelefono})")
+            }
+        }.trim()
+    }
+
+    // --- Signos Vitales ---
+    fun evaluarSemaforo(lectura: LecturaVital): SemaforoVital {
+        return when (lectura.tipo) {
+            TipoSignoVital.PRESION -> {
+                val sis = lectura.valorPrincipal
+                val dia = lectura.valorSecundario ?: 80.0
+                when {
+                    sis >= 180 || dia >= 110 || sis < 85 -> SemaforoVital.URGENCIA
+                    sis >= 135 || dia >= 88 || sis < 95 -> SemaforoVital.PRECAUCION
+                    else -> SemaforoVital.NORMAL
+                }
+            }
+            TipoSignoVital.GLUCOSA -> {
+                val g = lectura.valorPrincipal
+                when {
+                    g >= 250 || g < 60 -> SemaforoVital.URGENCIA
+                    g >= 140 || g < 75 -> SemaforoVital.PRECAUCION
+                    else -> SemaforoVital.NORMAL
+                }
+            }
+            TipoSignoVital.TEMPERATURA -> {
+                val t = lectura.valorPrincipal
+                when {
+                    t >= 39.2 || t < 35.0 -> SemaforoVital.URGENCIA
+                    t >= 37.6 -> SemaforoVital.PRECAUCION
+                    else -> SemaforoVital.NORMAL
+                }
+            }
+        }
+    }
+
+    fun agregarLecturaVital(
+        tipo: TipoSignoVital,
+        valorPrincipal: Double,
+        valorSecundario: Double?,
+        contexto: String
+    ) {
+        val nueva = LecturaVital(
+            id = System.currentTimeMillis(),
+            perfil = _perfilActivo.value,
+            tipo = tipo,
+            valorPrincipal = valorPrincipal,
+            valorSecundario = valorSecundario,
+            contexto = contexto.trim(),
+            timestampMs = System.currentTimeMillis()
+        )
+        val lista = (listOf(nueva) + _lecturasVitales.value).take(150)
+        persistirVitales(lista)
+    }
+
+    fun eliminarLecturaVital(id: Long) {
+        persistirVitales(_lecturasVitales.value.filterNot { it.id == id })
+    }
+
+    fun generarTextoVitales(): String {
+        val items = _lecturasVitales.value.take(40)
+        if (items.isEmpty()) return "Sin lecturas registradas."
+        val fmt = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+        return buildString {
+            appendLine("📊 *Registro de Signos Vitales — Salud Tapachula*")
+            items.forEach { l ->
+                val valorStr = if (l.tipo == TipoSignoVital.PRESION && l.valorSecundario != null) {
+                    "${l.valorPrincipal.toInt()}/${l.valorSecundario.toInt()} ${l.tipo.unidad}"
+                } else {
+                    "${l.valorPrincipal} ${l.tipo.unidad}"
+                }
+                val sem = evaluarSemaforo(l).etiqueta
+                appendLine("• ${fmt.format(Date(l.timestampMs))} [${l.perfil}] ${l.tipo.etiqueta}: $valorStr ($sem)")
+            }
+        }.trim()
+    }
+
+    // --- Álbum de Recetas / Carnets ---
+    fun guardarRecetaDesdeUri(uri: Uri, titulo: String, notas: String): Boolean {
+        return runCatching {
+            val dir = File(appContext.filesDir, "recetas").apply { mkdirs() }
+            val id = "rec_${System.currentTimeMillis()}"
+            val dest = File(dir, "$id.jpg")
+            appContext.contentResolver.openInputStream(uri)?.use { input ->
+                FileOutputStream(dest).use { out -> input.copyTo(out) }
+            } ?: return false
+            registrarReceta(id, titulo, notas, dest.absolutePath)
+            true
+        }.getOrDefault(false)
+    }
+
+    fun guardarRecetaDesdeArchivo(archivoExistente: File, titulo: String, notas: String) {
+        val id = "rec_${System.currentTimeMillis()}"
+        registrarReceta(id, titulo, notas, archivoExistente.absolutePath)
+    }
+
+    private fun registrarReceta(id: String, titulo: String, notas: String, ruta: String) {
+        val nueva = RecetaGuardada(
+            id = id,
+            titulo = titulo.trim().ifBlank { "Receta médica" },
+            notas = notas.trim(),
+            rutaArchivo = ruta,
+            fechaMs = System.currentTimeMillis()
+        )
+        persistirRecetas(listOf(nueva) + _recetasGuardadas.value)
+    }
+
+    fun eliminarReceta(id: String) {
+        val target = _recetasGuardadas.value.find { it.id == id }
+        target?.let { runCatching { File(it.rutaArchivo).delete() } }
+        persistirRecetas(_recetasGuardadas.value.filterNot { it.id == id })
+    }
+
+    // --- Mascotas ---
     fun guardarMascota(nombre: String, especie: String, ultimaVacuna: String, ultimaDesparasitacion: String) {
         val limpia = nombre.trim().ifBlank { "Mi mascota" }
         val nueva = MascotaPerfil(
@@ -81,26 +328,90 @@ class UserHealthPrefsManager(context: Context) {
             ultimaVacuna = ultimaVacuna.trim(),
             ultimaDesparasitacion = ultimaDesparasitacion.trim()
         )
-        val lista = _mascotas.value + nueva
-        persistirMascotas(lista)
+        persistirMascotas(_mascotas.value + nueva)
     }
 
     fun eliminarMascota(id: String) {
         persistirMascotas(_mascotas.value.filterNot { it.id == id })
     }
 
+    // --- Favoritos ---
+    fun toggleFavorito(centroId: String) {
+        val actual = _favoritosIds.value.toMutableSet()
+        if (!actual.add(centroId)) actual.remove(centroId)
+        prefs.edit().putStringSet(KEY_FAVORITOS, actual).apply()
+        _favoritosIds.value = actual
+    }
+
+    fun esFavorito(centroId: String): Boolean = _favoritosIds.value.contains(centroId)
+
+    // --- Serialización interna ---
+    private fun cargarFavoritos(): Set<String> =
+        prefs.getStringSet(KEY_FAVORITOS, emptySet())?.toSet() ?: emptySet()
+
+    private fun cargarPerfilesFamiliares(): List<String> {
+        val defaults = listOf("Personal", "Mamá", "Papá")
+        val raw = prefs.getString(KEY_PERFILES_LISTA, null) ?: return defaults
+        return runCatching {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val p = arr.optString(i).trim()
+                    if (p.isNotBlank()) add(p)
+                }
+            }.ifEmpty { defaults }
+        }.getOrDefault(defaults)
+    }
+
+    private fun cargarFichasPorPerfil(): Map<String, FichaMedicaIce> {
+        val rawMap = prefs.getString(KEY_FICHAS_MAP, null)
+        if (!rawMap.isNullOrBlank()) {
+            return runCatching {
+                val obj = JSONObject(rawMap)
+                buildMap {
+                    obj.keys().forEach { key ->
+                        put(key, jsonToFicha(obj.getJSONObject(key)))
+                    }
+                }
+            }.getOrDefault(emptyMap())
+        }
+        // Migración desde v1.4.x
+        val legacyRaw = prefs.getString(KEY_FICHA_ICE, null) ?: return emptyMap()
+        return runCatching {
+            mapOf("Personal" to jsonToFicha(JSONObject(legacyRaw)))
+        }.getOrDefault(emptyMap())
+    }
+
+    private fun fichaToJson(ficha: FichaMedicaIce) = JSONObject().apply {
+        put("nombreCompleto", ficha.nombreCompleto)
+        put("tipoSangre", ficha.tipoSangre)
+        put("alergias", ficha.alergias)
+        put("padecimientos", ficha.padecimientos)
+        put("nssOCurp", ficha.nssOCurp)
+        put("contactoNombre", ficha.contactoNombre)
+        put("contactoTelefono", ficha.contactoTelefono)
+    }
+
+    private fun jsonToFicha(json: JSONObject) = FichaMedicaIce(
+        nombreCompleto = json.optString("nombreCompleto", ""),
+        tipoSangre = json.optString("tipoSangre", ""),
+        alergias = json.optString("alergias", ""),
+        padecimientos = json.optString("padecimientos", ""),
+        nssOCurp = json.optString("nssOCurp", ""),
+        contactoNombre = json.optString("contactoNombre", ""),
+        contactoTelefono = json.optString("contactoTelefono", "")
+    )
+
     private fun persistirMascotas(lista: List<MascotaPerfil>) {
         val arr = JSONArray()
         lista.forEach { m ->
-            arr.put(
-                JSONObject().apply {
-                    put("id", m.id)
-                    put("nombre", m.nombre)
-                    put("especie", m.especie)
-                    put("ultimaVacuna", m.ultimaVacuna)
-                    put("ultimaDesparasitacion", m.ultimaDesparasitacion)
-                }
-            )
+            arr.put(JSONObject().apply {
+                put("id", m.id)
+                put("nombre", m.nombre)
+                put("especie", m.especie)
+                put("ultimaVacuna", m.ultimaVacuna)
+                put("ultimaDesparasitacion", m.ultimaDesparasitacion)
+            })
         }
         prefs.edit().putString(KEY_MASCOTAS_JSON, arr.toString()).apply()
         _mascotas.value = lista
@@ -127,84 +438,85 @@ class UserHealthPrefsManager(context: Context) {
         }.getOrDefault(emptyList())
     }
 
-    fun toggleMapaSoloOffline() {
-        val next = !_mapaSoloOffline.value
-        prefs.edit().putBoolean(KEY_MAPA_SOLO_OFFLINE, next).apply()
-        _mapaSoloOffline.value = next
-    }
-
-    fun calcularCacheMapaMb(): Double {
-        val dir = java.io.File(appContext.filesDir, "osmdroid")
-        if (!dir.exists()) return 0.0
-        val bytes = dir.walkTopDown().filter { it.isFile }.sumOf { it.length() }
-        return bytes / (1024.0 * 1024.0)
-    }
-
-    private fun cargarFavoritos(): Set<String> {
-        return prefs.getStringSet(KEY_FAVORITOS, emptySet())?.toSet() ?: emptySet()
-    }
-
-    fun toggleFavorito(centroId: String) {
-        val actual = _favoritosIds.value.toMutableSet()
-        if (!actual.add(centroId)) {
-            actual.remove(centroId)
+    private fun persistirVitales(lista: List<LecturaVital>) {
+        val arr = JSONArray()
+        lista.forEach { l ->
+            arr.put(JSONObject().apply {
+                put("id", l.id)
+                put("perfil", l.perfil)
+                put("tipo", l.tipo.name)
+                put("valorPrincipal", l.valorPrincipal)
+                put("valorSecundario", l.valorSecundario ?: JSONObject.NULL)
+                put("contexto", l.contexto)
+                put("timestampMs", l.timestampMs)
+            })
         }
-        prefs.edit().putStringSet(KEY_FAVORITOS, actual).apply()
-        _favoritosIds.value = actual
+        prefs.edit().putString(KEY_VITALES_JSON, arr.toString()).apply()
+        _lecturasVitales.value = lista
     }
 
-    fun esFavorito(centroId: String): Boolean = _favoritosIds.value.contains(centroId)
-
-    private fun cargarFichaIce(): FichaMedicaIce {
-        val raw = prefs.getString(KEY_FICHA_ICE, null) ?: return FichaMedicaIce()
+    private fun cargarVitales(): List<LecturaVital> {
+        val raw = prefs.getString(KEY_VITALES_JSON, null) ?: return emptyList()
         return runCatching {
-            val json = JSONObject(raw)
-            FichaMedicaIce(
-                nombreCompleto = json.optString("nombreCompleto", ""),
-                tipoSangre = json.optString("tipoSangre", ""),
-                alergias = json.optString("alergias", ""),
-                padecimientos = json.optString("padecimientos", ""),
-                nssOCurp = json.optString("nssOCurp", ""),
-                contactoNombre = json.optString("contactoNombre", ""),
-                contactoTelefono = json.optString("contactoTelefono", "")
-            )
-        }.getOrDefault(FichaMedicaIce())
-    }
-
-    fun guardarFichaIce(ficha: FichaMedicaIce) {
-        val json = JSONObject().apply {
-            put("nombreCompleto", ficha.nombreCompleto.trim())
-            put("tipoSangre", ficha.tipoSangre.trim())
-            put("alergias", ficha.alergias.trim())
-            put("padecimientos", ficha.padecimientos.trim())
-            put("nssOCurp", ficha.nssOCurp.trim())
-            put("contactoNombre", ficha.contactoNombre.trim())
-            put("contactoTelefono", ficha.contactoTelefono.trim())
-        }
-        prefs.edit().putString(KEY_FICHA_ICE, json.toString()).apply()
-        _fichaIce.value = ficha.copy(
-            nombreCompleto = ficha.nombreCompleto.trim(),
-            tipoSangre = ficha.tipoSangre.trim(),
-            alergias = ficha.alergias.trim(),
-            padecimientos = ficha.padecimientos.trim(),
-            nssOCurp = ficha.nssOCurp.trim(),
-            contactoNombre = ficha.contactoNombre.trim(),
-            contactoTelefono = ficha.contactoTelefono.trim()
-        )
-    }
-
-    fun generarTextoCompartibleIce(): String {
-        val f = _fichaIce.value
-        return buildString {
-            appendLine("🆘 *FICHA MÉDICA DE EMERGENCIA (ICE)*")
-            if (f.nombreCompleto.isNotBlank()) appendLine("Paciente: ${f.nombreCompleto}")
-            if (f.tipoSangre.isNotBlank()) appendLine("Tipo de sangre: ${f.tipoSangre}")
-            if (f.alergias.isNotBlank()) appendLine("Alergias: ${f.alergias}")
-            if (f.padecimientos.isNotBlank()) appendLine("Padecimientos / Medicación: ${f.padecimientos}")
-            if (f.nssOCurp.isNotBlank()) appendLine("NSS / CURP: ${f.nssOCurp}")
-            if (f.contactoNombre.isNotBlank() || f.contactoTelefono.isNotBlank()) {
-                append("Contacto de emergencia: ${f.contactoNombre} (${f.contactoTelefono})")
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    val tipo = TipoSignoVital.values().find { it.name == o.optString("tipo") }
+                        ?: TipoSignoVital.PRESION
+                    val sec = if (o.isNull("valorSecundario")) null else o.optDouble("valorSecundario")
+                    add(
+                        LecturaVital(
+                            id = o.optLong("id"),
+                            perfil = o.optString("perfil", "Personal"),
+                            tipo = tipo,
+                            valorPrincipal = o.optDouble("valorPrincipal"),
+                            valorSecundario = sec,
+                            contexto = o.optString("contexto", ""),
+                            timestampMs = o.optLong("timestampMs")
+                        )
+                    )
+                }
             }
-        }.trim()
+        }.getOrDefault(emptyList())
+    }
+
+    private fun persistirRecetas(lista: List<RecetaGuardada>) {
+        val arr = JSONArray()
+        lista.forEach { r ->
+            arr.put(JSONObject().apply {
+                put("id", r.id)
+                put("titulo", r.titulo)
+                put("notas", r.notas)
+                put("rutaArchivo", r.rutaArchivo)
+                put("fechaMs", r.fechaMs)
+            })
+        }
+        prefs.edit().putString(KEY_RECETAS_JSON, arr.toString()).apply()
+        _recetasGuardadas.value = lista
+    }
+
+    private fun cargarRecetas(): List<RecetaGuardada> {
+        val raw = prefs.getString(KEY_RECETAS_JSON, null) ?: return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val o = arr.optJSONObject(i) ?: continue
+                    val ruta = o.optString("rutaArchivo")
+                    if (ruta.isNotBlank() && File(ruta).exists()) {
+                        add(
+                            RecetaGuardada(
+                                id = o.optString("id"),
+                                titulo = o.optString("titulo", "Receta médica"),
+                                notas = o.optString("notas", ""),
+                                rutaArchivo = ruta,
+                                fechaMs = o.optLong("fechaMs")
+                            )
+                        )
+                    }
+                }
+            }
+        }.getOrDefault(emptyList())
     }
 }

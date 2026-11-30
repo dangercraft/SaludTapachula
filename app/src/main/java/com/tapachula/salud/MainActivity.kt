@@ -58,9 +58,14 @@ import com.tapachula.salud.presentation.navigation.Screen
 import com.tapachula.salud.presentation.navigation.bottomNavScreens
 import com.tapachula.salud.presentation.navigation.navigateToTopLevelTab
 import com.tapachula.salud.presentation.theme.LocalAppExtraColors
+import com.tapachula.salud.presentation.theme.LocalAppStrings
 import com.tapachula.salud.presentation.theme.SaludTapachulaTheme
 
 class MainActivity : ComponentActivity() {
+
+    companion object {
+        const val EXTRA_START_ROUTE = "start_route"
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         requestWindowFeature(Window.FEATURE_NO_TITLE)
@@ -88,17 +93,30 @@ class MainActivity : ComponentActivity() {
             }
 
             val largeTextMode by userHealthPrefsManager.largeTextMode.collectAsState()
+            val idiomaCodigo by userHealthPrefsManager.idiomaCodigo.collectAsState()
+            val startRouteExtra = remember { intent?.getStringExtra(EXTRA_START_ROUTE) }
 
             LaunchedEffect(Unit) {
                 updateManager.verificarSiTocaAutoChequeo(intervaloHoras = 12L)
             }
 
-            SaludTapachulaTheme(darkTheme = isDarkMode, largeText = largeTextMode) {
+            SaludTapachulaTheme(
+                darkTheme = isDarkMode,
+                largeText = largeTextMode,
+                languageCode = idiomaCodigo
+            ) {
                 val extraColors = LocalAppExtraColors.current
+                val strings = LocalAppStrings.current
                 val updateState by updateManager.uiState.collectAsState()
                 val navController = rememberNavController()
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
                 val currentRoute = navBackStackEntry?.destination?.route
+
+                LaunchedEffect(startRouteExtra) {
+                    if (!startRouteExtra.isNullOrBlank()) {
+                        navigateToTopLevelTab(navController, startRouteExtra)
+                    }
+                }
 
                 val alternarTema = {
                     val next = !isDarkMode
@@ -161,8 +179,17 @@ class MainActivity : ComponentActivity() {
                                                 )
                                             },
                                             label = {
+                                                val tabLabel = when (screen) {
+                                                    Screen.Inicio -> strings.tabInicio
+                                                    Screen.Centros -> strings.tabCentros
+                                                    Screen.Emergencias -> strings.tabAuxilio
+                                                    Screen.Mapa -> strings.tabMapa
+                                                    Screen.Citas -> strings.tabCitas
+                                                    Screen.Prevencion -> strings.tabPrevencion
+                                                    else -> screen.title
+                                                }
                                                 Text(
-                                                    text = screen.title,
+                                                    text = tabLabel,
                                                     style = MaterialTheme.typography.labelSmall,
                                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                                     maxLines = 1
@@ -211,16 +238,17 @@ fun MinimalSaludTopBar(
     onOpenPerfil: () -> Unit
 ) {
     val extraColors = LocalAppExtraColors.current
+    val strings = LocalAppStrings.current
     TopAppBar(
         title = {
             Column {
                 Text(
-                    text = "Salud Tapachula",
+                    text = strings.appTitle,
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
-                    text = "Tapachula, Chiapas",
+                    text = strings.appSubtitle,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )

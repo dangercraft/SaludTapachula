@@ -143,7 +143,7 @@ fun AppNavHost(
         composable(Screen.Medicinas.route) {
             MedicinasAlarmasScreen(
                 alarmManager = medicationAlarmManager,
-                tieneMascotas = userHealthPrefsManager.tieneMascotas.collectAsState().value,
+                userHealthPrefsManager = userHealthPrefsManager,
                 onVolver = {
                     if (!navController.popBackStack()) {
                         navigateToTopLevelTab(navController, Screen.Inicio.route)

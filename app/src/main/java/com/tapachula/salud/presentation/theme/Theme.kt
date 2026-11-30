@@ -82,6 +82,7 @@ private val DarkColorScheme = darkColorScheme(
 fun SaludTapachulaTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     largeText: Boolean = false,
+    languageCode: String = "es",
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
@@ -122,7 +123,11 @@ fun SaludTapachulaTheme(
         }
     }
 
-    CompositionLocalProvider(LocalAppExtraColors provides extraColors) {
+    val strings = if (languageCode == "en") StringsEn else StringsEs
+    CompositionLocalProvider(
+        LocalAppExtraColors provides extraColors,
+        LocalAppStrings provides strings
+    ) {
         MaterialTheme(
             colorScheme = colorScheme,
             typography = crearTypography(largeText),

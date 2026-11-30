@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.FormatSize
 import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material.icons.rounded.Refresh
@@ -75,6 +76,7 @@ import com.tapachula.salud.data.repository.SaludTapachulaRepository
 import com.tapachula.salud.data.update.AppUpdateManager
 import com.tapachula.salud.presentation.centros.PillFilterItem
 import com.tapachula.salud.presentation.theme.LocalAppExtraColors
+import com.tapachula.salud.presentation.theme.LocalAppStrings
 import com.tapachula.salud.util.CentroActionsHelper
 
 @OptIn(ExperimentalLayoutApi::class)
@@ -91,16 +93,21 @@ fun PerfilScreen(
 ) {
     val context = LocalContext.current
     val extraColors = LocalAppExtraColors.current
+    val strings = LocalAppStrings.current
     val updateState by updateManager.uiState.collectAsState()
     val centros by repository.centrosFlow.collectAsState()
     val fichaIce by userHealthPrefsManager.fichaIce.collectAsState()
+    val perfilesFamiliares by userHealthPrefsManager.perfilesFamiliares.collectAsState()
+    val perfilActivo by userHealthPrefsManager.perfilActivo.collectAsState()
     val mapaSoloOffline by userHealthPrefsManager.mapaSoloOffline.collectAsState()
     val largeTextMode by userHealthPrefsManager.largeTextMode.collectAsState()
+    val idiomaCodigo by userHealthPrefsManager.idiomaCodigo.collectAsState()
     val tieneMascotas by userHealthPrefsManager.tieneMascotas.collectAsState()
     val mascotas by userHealthPrefsManager.mascotas.collectAsState()
     val cacheMapaMb = remember { userHealthPrefsManager.calcularCacheMapaMb() }
     val scrollState = rememberScrollState()
 
+    var nuevoFamiliar by remember { mutableStateOf("") }
     var nombreMascota by remember { mutableStateOf("") }
     var especieMascota by remember { mutableStateOf("Perro") }
     var vacunaMascota by remember { mutableStateOf("") }
@@ -151,13 +158,13 @@ fun PerfilScreen(
             Spacer(Modifier.width(12.dp))
             Column {
                 Text(
-                    text = "Perfil de la aplicación",
+                    text = strings.perfilTitulo,
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
-                    text = "Actualizaciones en línea y preferencias",
+                    text = strings.perfilSubtitulo,
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -432,7 +439,7 @@ fun PerfilScreen(
                         Spacer(Modifier.width(10.dp))
                         Column {
                             Text(
-                                text = "Ficha Médica de Emergencia (ICE)",
+                                text = "Ficha Médica ICE ($perfilActivo)",
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
@@ -459,6 +466,50 @@ fun PerfilScreen(
                         modifier = Modifier.padding(top = 12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        Text(
+                            text = "Integrante de la familia",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                        ) {
+                            perfilesFamiliares.forEach { fam ->
+                                PillFilterItem(
+                                    label = fam,
+                                    selected = perfilActivo == fam,
+                                    onClick = {
+                                        userHealthPrefsManager.seleccionarPerfil(fam)
+                                        fichaGuardadaOk = false
+                                    }
+                                )
+                            }
+                        }
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            OutlinedTextField(
+                                value = nuevoFamiliar,
+                                onValueChange = { nuevoFamiliar = it },
+                                label = { Text("Agregar familiar (ej. Hijo)") },
+                                singleLine = true,
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.weight(1f)
+                            )
+                            OutlinedButton(
+                                onClick = {
+                                    userHealthPrefsManager.agregarPerfilFamiliar(nuevoFamiliar)
+                                    nuevoFamiliar = ""
+                                    fichaGuardadaOk = false
+                                },
+                                shape = RoundedCornerShape(12.dp)
+                            ) {
+                                Text("Agregar")
+                            }
+                        }
+                        HorizontalDivider(thickness = 0.75.dp, color = extraColors.hairlineBorder)
                         OutlinedTextField(
                             value = nombreIce,
                             onValueChange = { nombreIce = it; fichaGuardadaOk = false },
@@ -854,6 +905,48 @@ fun PerfilScreen(
                 Switch(
                     checked = largeTextMode,
                     onCheckedChange = { userHealthPrefsManager.toggleLargeTextMode() }
+                )
+            }
+        }
+
+        // Modo bilingüe (Español / English)
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(0.75.dp, extraColors.hairlineBorder),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clickable { userHealthPrefsManager.toggleIdioma() }
+                    .padding(16.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                    Icon(
+                        imageVector = Icons.Rounded.Language,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = strings.idiomaLabel,
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                        Text(
+                            text = strings.idiomaSub,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Switch(
+                    checked = idiomaCodigo == "en",
+                    onCheckedChange = { userHealthPrefsManager.toggleIdioma() }
                 )
             }
         }

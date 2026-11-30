@@ -3,6 +3,7 @@ package com.tapachula.salud.data.repository
 import com.tapachula.salud.domain.model.CentroSalud
 import com.tapachula.salud.domain.model.ConsejoSalud
 import com.tapachula.salud.domain.model.ContactoEmergencia
+import com.tapachula.salud.domain.model.GuiaPrimerosAuxilios
 import com.tapachula.salud.domain.model.PortalCita
 import com.tapachula.salud.domain.model.TipoCentro
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -1009,6 +1010,112 @@ class SaludTapachulaRepository {
                     "Ten definido tu plan de emergencia familiar hacia el Hospital General de Tapachula o tu hospital de adscripción."
                 ),
                 cuandoAcudirAUrgencias = "Dolor de cabeza intenso, ver lucecitas o zumbido de oídos, hinchazón súbita de cara o manos, sangrado o salida de líquido vaginal, fiebre o disminución de movimientos del bebé: acude de INMEDIATO a Urgencias del Hospital General de Tapachula (o Ciudad Salud si cuentas con referencia obstétrica)."
+            )
+        )
+    }
+
+    fun obtenerGuiasPrimerosAuxilios(): List<GuiaPrimerosAuxilios> {
+        return listOf(
+            GuiaPrimerosAuxilios(
+                id = "pa_atragantamiento",
+                titulo = "Atragantamiento (Maniobra de Heimlich)",
+                nivelUrgencia = "Actuar de inmediato",
+                resumen = "Cuando la persona no puede toser, hablar ni respirar y se lleva las manos al cuello.",
+                pasos = listOf(
+                    "Si tose con fuerza, anímala a seguir tosiendo; NO la golpees si aún respira.",
+                    "Si no respira ni emite sonido, colócate detrás de ella y rodea su cintura con tus brazos.",
+                    "Cierra una mano en puño con el pulgar hacia adentro justo arriba del ombligo (boca del estómago).",
+                    "Sujeta el puño con tu otra mano y presiona rápido hacia adentro y arriba hasta expulsar el objeto.",
+                    "Si pierde el conocimiento, recuéstala en el suelo, llama al 911 e inicia RCP."
+                ),
+                noHacer = listOf(
+                    "No metas los dedos a ciegas en la garganta si no ves el objeto.",
+                    "No des agua ni pan para 'bajar' el objeto."
+                )
+            ),
+            GuiaPrimerosAuxilios(
+                id = "pa_rcp",
+                titulo = "RCP Básico (Solo con las manos)",
+                nivelUrgencia = "Emergencia vital · Llamar 911",
+                resumen = "Si una persona adulta está inconsciente y NO respira o solo jadea.",
+                pasos = listOf(
+                    "Verifica que la zona sea segura, sacude suavemente sus hombros y pregunta si está bien.",
+                    "Llama de inmediato al 911 (en altavoz) y pide un desfibrilador (DEA) si hay uno cerca.",
+                    "Acuesta a la persona boca arriba sobre una superficie firme.",
+                    "Coloca el talón de una mano en el centro del pecho (entre los pezones) y entrelaza la otra mano encima.",
+                    "Presiona fuerte y rápido (5 cm de profundidad, 100 a 120 por minuto) dejando subir el pecho sin parar hasta que llegue auxilio."
+                ),
+                noHacer = listOf(
+                    "No flexiones los codos al comprimir; usa el peso de tus hombros.",
+                    "No interrumpas las compresiones por más de 10 segundos."
+                )
+            ),
+            GuiaPrimerosAuxilios(
+                id = "pa_alacran",
+                titulo = "Picadura de Alacrán o Mordedura (Soconusco)",
+                nivelUrgencia = "Valoración médica urgente",
+                resumen = "Frecuente en zonas cálidas de Tapachula y ejidos; niños y adultos mayores tienen prioridad.",
+                pasos = listOf(
+                    "Mantén la calma y evita que la persona camine o haga esfuerzos físicos.",
+                    "Lava suavemente la zona con agua limpia y jabón neutro.",
+                    "Aplica compresa fría o hielo envuelto en tela durante 10 minutos para aliviar dolor local.",
+                    "Traslada de inmediato al Hospital General de Tapachula o Centro de Salud para aplicación de faboterápico si hay síntomas."
+                ),
+                noHacer = listOf(
+                    "NO hagas cortes en la piel ni intentes succionar el veneno con la boca.",
+                    "NO apliques torniquetes ni remedios caseros (ajo, café, petróleo o hierbas).",
+                    "Si es mordedura de serpiente, no administres alcohol ni aspirina."
+                )
+            ),
+            GuiaPrimerosAuxilios(
+                id = "pa_convulsion",
+                titulo = "Convulsiones / Crisis Epiléptica",
+                nivelUrgencia = "Proteger cabeza y cronometrar",
+                resumen = "Movimientos involuntarios bruscos con pérdida de conciencia temporal.",
+                pasos = listOf(
+                    "Retira objetos duros, muebles o vidrios alrededor para evitar golpes.",
+                    "Coloca algo suave y plano (suéter o toalla) debajo de la cabeza.",
+                    "Gira a la persona suavemente de lado (posición lateral de seguridad) para evitar que se ahogue con saliva.",
+                    "Mide el tiempo: si dura más de 5 minutos, se repite o es su primera crisis, llama al 911."
+                ),
+                noHacer = listOf(
+                    "NUNCA metas objetos, cucharas ni dedos en la boca.",
+                    "No sujetes brazos ni piernas con fuerza durante las sacudidas.",
+                    "No des agua ni medicinas hasta que esté 100% despierta."
+                )
+            ),
+            GuiaPrimerosAuxilios(
+                id = "pa_quemadura",
+                titulo = "Quemaduras Térmicas o por Líquidos",
+                nivelUrgencia = "Enfriar con agua limpia",
+                resumen = "Atención inicial para reducir daño en piel antes de acudir a clínica.",
+                pasos = listOf(
+                    "Coloca la zona afectada bajo chorro suave de agua fresca (no helada) por 15 a 20 minutos.",
+                    "Retira con cuidado anillos, relojes o ropa suelta antes de que se inflame (si NO está pegada).",
+                    "Cubre sin apretar con gasa estéril húmeda o plástico limpio tipo film.",
+                    "Acude a urgencias si abarca cara, manos, pies, genitales o mide más que la palma de la mano."
+                ),
+                noHacer = listOf(
+                    "NO rompas las ampollas.",
+                    "NO untes pasta dental, mantequilla, aceite, huevo ni pomadas caseras.",
+                    "No pongas hielo directo sobre la quemadura."
+                )
+            ),
+            GuiaPrimerosAuxilios(
+                id = "pa_hemorragia",
+                titulo = "Control de Hemorragia / Sangrado Fuerte",
+                nivelUrgencia = "Presión directa continua",
+                resumen = "Corte profundo o herida con salida abundante de sangre.",
+                pasos = listOf(
+                    "Si tienes guantes o bolsa limpia, úsalos para protegerte.",
+                    "Aplica presión FIRME y constante directamente sobre la herida con gasa o tela limpia.",
+                    "Si la tela se empapa de sangre, NO la quites: coloca otra gasa encima y sigue presionando.",
+                    "Llama al 911 o traslada de inmediato si el sangrado no cede tras 10 minutos de presión continua."
+                ),
+                noHacer = listOf(
+                    "No retires el primer apósito porque rompes el coágulo que empieza a formarse.",
+                    "No apliques café, tierra ni alcohol directo en heridas abiertas profundas."
+                )
             )
         )
     }

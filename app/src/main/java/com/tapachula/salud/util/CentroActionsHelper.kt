@@ -41,6 +41,26 @@ object CentroActionsHelper {
         runCatching { context.startActivity(intent) }
     }
 
+    /** Marca automáticamente al 911 tras enviar SOS (usa CALL_PHONE si está permitido, o abre marcador listo). */
+    fun llamarEmergenciaDirecta(context: Context) {
+        val tieneCallPhone = ContextCompat.checkSelfPermission(
+            context,
+            Manifest.permission.CALL_PHONE
+        ) == PackageManager.PERMISSION_GRANTED
+        if (tieneCallPhone) {
+            val callIntent = Intent(Intent.ACTION_CALL, Uri.parse("tel:911")).apply {
+                addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+            }
+            if (runCatching { context.startActivity(callIntent) }.isSuccess) {
+                return
+            }
+        }
+        val dialIntent = Intent(Intent.ACTION_DIAL, Uri.parse("tel:911")).apply {
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+        runCatching { context.startActivity(dialIntent) }
+    }
+
     fun abrirEnlace(context: Context, url: String) {
         if (url.isBlank()) return
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
@@ -97,11 +117,10 @@ object CentroActionsHelper {
         }
     }
 
-    fun enviarAlertaSos(
-        context: Context,
+    fun crearIntentAlertaSos(
         fichaIce: FichaMedicaIce,
         ubicacion: Pair<Double, Double>?
-    ) {
+    ): Intent {
         val mensaje = buildString {
             appendLine("🆘 *ALERTA SOS DE EMERGENCIA — Salud Tapachula*")
             appendLine("Necesito ayuda médica urgente.")
@@ -123,7 +142,20 @@ object CentroActionsHelper {
                 }
             }
         }.trim()
-        compartirTexto(context, mensaje, "Enviar Alerta SOS")
+        val sendIntent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, mensaje)
+        }
+        return Intent.createChooser(sendIntent, "Enviar Alerta SOS (y después llamar al 911)")
+    }
+
+    fun enviarAlertaSos(
+        context: Context,
+        fichaIce: FichaMedicaIce,
+        ubicacion: Pair<Double, Double>?
+    ) {
+        val chooser = crearIntentAlertaSos(fichaIce, ubicacion)
+        runCatching { context.startActivity(chooser) }
     }
 
     /** Expande términos cotidianos o síntomas a palabras clave del catálogo médico. */

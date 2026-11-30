@@ -64,6 +64,7 @@ import com.tapachula.salud.data.repository.SaludTapachulaRepository
 import com.tapachula.salud.data.update.AppUpdateManager
 import com.tapachula.salud.presentation.navigation.Screen
 import com.tapachula.salud.presentation.theme.LocalAppExtraColors
+import com.tapachula.salud.presentation.theme.LocalAppStrings
 import com.tapachula.salud.util.CentroActionsHelper
 
 @Composable
@@ -78,6 +79,7 @@ fun InicioScreen(
 ) {
     val context = LocalContext.current
     val extraColors = LocalAppExtraColors.current
+    val strings = LocalAppStrings.current
     val scrollState = rememberScrollState()
 
     val centros by repository.centrosFlow.collectAsState()
@@ -88,22 +90,29 @@ fun InicioScreen(
     val recordatorios by alarmManager.recordatorios.collectAsState()
     val updateState by updateManager.uiState.collectAsState()
 
+    val sosShareLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.StartActivityForResult()
+    ) {
+        CentroActionsHelper.llamarEmergenciaDirecta(context)
+    }
+
     val sosLocationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) {
         val ubicacion = CentroActionsHelper.obtenerUltimaUbicacion(context)
-        CentroActionsHelper.enviarAlertaSos(context, fichaIce, ubicacion)
+        sosShareLauncher.launch(CentroActionsHelper.crearIntentAlertaSos(fichaIce, ubicacion))
     }
 
     fun enviarSos() {
         if (CentroActionsHelper.tienePermisoUbicacion(context)) {
             val ubicacion = CentroActionsHelper.obtenerUltimaUbicacion(context)
-            CentroActionsHelper.enviarAlertaSos(context, fichaIce, ubicacion)
+            sosShareLauncher.launch(CentroActionsHelper.crearIntentAlertaSos(fichaIce, ubicacion))
         } else {
             sosLocationLauncher.launch(
                 arrayOf(
                     Manifest.permission.ACCESS_FINE_LOCATION,
-                    Manifest.permission.ACCESS_COARSE_LOCATION
+                    Manifest.permission.ACCESS_COARSE_LOCATION,
+                    Manifest.permission.CALL_PHONE
                 )
             )
         }
@@ -162,13 +171,13 @@ fun InicioScreen(
                         Spacer(Modifier.width(10.dp))
                         Column {
                             Text(
-                                text = "Auxilio Rápido 24h",
+                                text = strings.auxilioRapidoTitulo,
                                 style = MaterialTheme.typography.titleMedium,
                                 color = extraColors.danger,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = "Marcación inmediata sin permisos extra",
+                                text = strings.auxilioRapidoSub,
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -269,7 +278,7 @@ fun InicioScreen(
                     Icon(Icons.Rounded.MyLocation, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        "Enviar alerta SOS (GPS + Ficha ICE)",
+                        strings.botonSosGpsIce,
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold
                     )
@@ -279,7 +288,7 @@ fun InicioScreen(
 
         // CUADRÍCULA 2x2 CON MICRO-MÉTRICAS REALES
         Text(
-            text = "Servicios Principales",
+            text = strings.serviciosPrincipales,
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onBackground,
             fontWeight = FontWeight.Bold
@@ -363,7 +372,7 @@ fun InicioScreen(
                     Spacer(Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = "Medicinas y Alarmas",
+                            text = strings.medicinasYAlarmas,
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
@@ -531,7 +540,7 @@ fun InicioScreen(
                     Spacer(Modifier.width(10.dp))
                     Column {
                         Text(
-                            text = "Ficha Médica de Emergencia (ICE)",
+                            text = strings.fichaIceTitulo,
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold
                         )
