@@ -1,0 +1,1015 @@
+package com.tapachula.salud.data.repository
+
+import com.tapachula.salud.domain.model.CentroSalud
+import com.tapachula.salud.domain.model.ConsejoSalud
+import com.tapachula.salud.domain.model.ContactoEmergencia
+import com.tapachula.salud.domain.model.PortalCita
+import com.tapachula.salud.domain.model.TipoCentro
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+
+class SaludTapachulaRepository {
+
+    private val baseCentros: List<CentroSalud> by lazy { construirCentrosBase() }
+    private val _centrosFlow = MutableStateFlow(construirCentrosBase())
+    val centrosFlow: StateFlow<List<CentroSalud>> = _centrosFlow.asStateFlow()
+
+    fun obtenerCentrosDeSalud(): List<CentroSalud> = _centrosFlow.value
+
+    /** Fusiona unidades recibidas vía OTA manteniendo intacto el catálogo base verificado. */
+    fun aplicarCentrosOta(extraCentros: List<CentroSalud>) {
+        if (extraCentros.isEmpty()) {
+            _centrosFlow.value = baseCentros
+            return
+        }
+        val combinados = linkedMapOf<String, CentroSalud>()
+        baseCentros.forEach { combinados[it.id] = it }
+        extraCentros.forEach { combinados[it.id] = it }
+        _centrosFlow.value = combinados.values.toList()
+    }
+
+    private fun construirCentrosBase(): List<CentroSalud> {
+        return listOf(
+            // =========================================================
+            // 1. HOSPITALES PÚBLICOS 24 HORAS
+            // =========================================================
+            CentroSalud(
+                id = "hosp_general_tapachula",
+                nombre = "Hospital General de Tapachula \"Dr. Manuel Velasco Suárez\" (IMSS-Bienestar)",
+                tipo = TipoCentro.HOSPITAL_URGENCIAS,
+                direccion = "Carretera Tapachula - Puerto Madero Km 12.5 S/N, Zona Sur-Poniente",
+                localidad = "Público · Segundo Nivel Tapachula",
+                telefono = "9626281050",
+                horario = "Urgencias y Hospitalización las 24 Horas / 365 Días",
+                servicios = listOf(
+                    "Urgencias Médicas 24 Horas",
+                    "Cirugía General y Quirófano",
+                    "Ginecología, Obstetricia y Neonatología",
+                    "Pediatría, Medicina Interna y Traumatología",
+                    "Laboratorio Clínico e Imagenología"
+                ),
+                latitud = 14.842575,
+                longitud = -92.319002,
+                esUrgencias24h = true,
+                enlaceCitasWeb = "https://registro.imssbienestar.gob.mx/"
+            ),
+            CentroSalud(
+                id = "hosp_antiguo_aeropuerto",
+                nombre = "Hospital Regional Tapachula / Área Antiguo Aeropuerto (IMSS-Bienestar)",
+                tipo = TipoCentro.HOSPITAL_URGENCIAS,
+                direccion = "Carretera Antiguo Aeropuerto S/N, Fracc. Valle Verde / Col. Los Cerritos, C.P. 30700",
+                localidad = "Público · Zona Sur-Poniente Tapachula",
+                telefono = "9626281050",
+                horario = "Atención Médica y Servicios Regionales 24 Horas",
+                servicios = listOf(
+                    "Atención Médica de Primer y Segundo Nivel",
+                    "Orientación y Referencia Hospitalaria",
+                    "Servicios Clínicos y Laboratorio"
+                ),
+                latitud = 14.886780,
+                longitud = -92.290603,
+                esUrgencias24h = true,
+                enlaceCitasWeb = "https://registro.imssbienestar.gob.mx/"
+            ),
+            CentroSalud(
+                id = "hrae_ciudad_salud",
+                nombre = "Hospital Regional de Alta Especialidad \"Ciudad Salud\" (3er Nivel)",
+                tipo = TipoCentro.HOSPITAL_URGENCIAS,
+                direccion = "Carretera Tapachula - Puerto Madero Km 15+200 (Fed. 225), Col. Los Toros, C.P. 30700",
+                localidad = "Público · Tercer Nivel Regional",
+                telefono = "9626201100",
+                telefonoAlternativo = "9621512322",
+                horario = "Atención Especializada y Urgencias Referidas 24 Horas",
+                servicios = listOf(
+                    "Alta Especialidad Médico-Quirúrgica (con hoja de referencia)",
+                    "Oncología, Cardiología y Neurocirugía",
+                    "Terapia Intensiva y Urgencias Gineco-Obstétricas",
+                    "Imagenología Avanzada (TAC y Resonancia)"
+                ),
+                latitud = 14.808045,
+                longitud = -92.344568,
+                esUrgencias24h = true,
+                enlaceCitasWeb = "https://www.gob.mx/salud"
+            ),
+
+            // =========================================================
+            // 2. SEGURIDAD SOCIAL (IMSS / ISSSTE / ISSTECH / CRUZ ROJA)
+            // =========================================================
+            CentroSalud(
+                id = "imss_hgz1_tapachula",
+                nombre = "IMSS — Hospital General de Zona No. 1 \"Nueva Frontera\" y UMF No. 11",
+                tipo = TipoCentro.CLINICA_IMSS,
+                direccion = "Carretera Costera y Anillo Periférico S/N, C.P. 30700",
+                localidad = "Público · Derechohabientes IMSS",
+                telefono = "9626261480",
+                telefonoAlternativo = "8006812525",
+                horario = "Consulta Medicina Familiar: 08:00 - 20:00 | Urgencias 24h",
+                servicios = listOf(
+                    "Medicina Familiar (UMF 11)",
+                    "Urgencias Adultos y Pediatría 24h",
+                    "Especialidades, Hospitalización y Farmacia IMSS",
+                    "Incapacidades y Salud en el Trabajo"
+                ),
+                latitud = 14.919818,
+                longitud = -92.265671,
+                esUrgencias24h = true,
+                enlaceCitasWeb = "https://citamedicadigital.imss.gob.mx/"
+            ),
+            CentroSalud(
+                id = "issste_roberto_nettel",
+                nombre = "ISSSTE — Hospital General \"Dr. Roberto Nettel Flores\"",
+                tipo = TipoCentro.CLINICA_ISSSTE,
+                direccion = "Avenida Tuxtepec y Calle Oaxaca S/N, Fracc. Francisco Villa, C.P. 30740",
+                localidad = "Público · Derechohabientes ISSSTE",
+                telefono = "9626261927",
+                telefonoAlternativo = "5540001000",
+                horario = "Consulta Externa: L-V 08:00 - 20:00 | Urgencias 24h",
+                servicios = listOf(
+                    "Medicina General y Familiar ISSSTE",
+                    "Urgencias 24 Horas",
+                    "Especialidades Médicas y Cirugía",
+                    "Laboratorio y Farmacia Institucional"
+                ),
+                latitud = 14.899403,
+                longitud = -92.249681,
+                esUrgencias24h = true,
+                enlaceCitasWeb = "https://oficinavirtual.issste.gob.mx/"
+            ),
+            CentroSalud(
+                id = "isstech_tapachula",
+                nombre = "ISSTECH — Clínica Hospital Tapachula",
+                tipo = TipoCentro.CLINICA_ISSSTE,
+                direccion = "Prolongación 3ª / 5ª Avenida Sur y 20ª Calle Oriente S/N, Col. Benito Juárez / Framboyanes, C.P. 30790",
+                localidad = "Público · Trabajadores del Estado de Chiapas",
+                telefono = "9626253063",
+                telefonoAlternativo = "9626253065",
+                horario = "Consulta Externa: L-V 08:00 - 20:00 | Urgencias 24h",
+                servicios = listOf(
+                    "Consulta Médica Familiar ISSTECH",
+                    "Urgencias para Derechohabientes Estatales",
+                    "Farmacia y Laboratorio Clínico",
+                    "Trámites con ISSTECH Digital"
+                ),
+                latitud = 14.892751,
+                longitud = -92.266358,
+                esUrgencias24h = true,
+                enlaceCitasWeb = "https://servicios.isstech.gob.mx/Isstech.php"
+            ),
+            CentroSalud(
+                id = "cruz_roja_tapachula",
+                nombre = "Cruz Roja Mexicana — Delegación Tapachula",
+                tipo = TipoCentro.CRUZ_ROJA,
+                direccion = "9ª Avenida Norte esq. 1ª Calle Oriente, Col. Centro, C.P. 30700",
+                localidad = "Asistencia · Tapachula Centro",
+                telefono = "9626261949",
+                telefonoAlternativo = "9626253506",
+                horario = "Servicio de Ambulancias y Urgencias 24 Horas / 365 Días",
+                servicios = listOf(
+                    "Atención Prehospitalaria y Ambulancias 24h",
+                    "Curaciones y Primeros Auxilios",
+                    "Consulta Médica General de Bajo Costo",
+                    "Traslados de Urgencia"
+                ),
+                latitud = 14.904809,
+                longitud = -92.258271,
+                esUrgencias24h = true,
+                enlaceCitasWeb = null
+            ),
+
+            // =========================================================
+            // 3. CENTROS DE SALUD PÚBLICOS (PRIMER NIVEL)
+            // =========================================================
+            CentroSalud(
+                id = "jurisdiccion_vii_tapachula",
+                nombre = "Jurisdicción Sanitaria VII y Centro de Salud Urbano Tapachula",
+                tipo = TipoCentro.CENTRO_SALUD,
+                direccion = "Carretera Antiguo Aeropuerto S/N, Col. Nuevo Milenio / Los Cerritos, C.P. 30797",
+                localidad = "Público · Primer Nivel / Salud Pública",
+                telefono = "9626281050",
+                horario = "Lunes a Viernes de 08:00 a 16:00 hrs",
+                servicios = listOf(
+                    "Vacunación Universal y Cuadro Básico",
+                    "Control Prenatal y Planificación Familiar",
+                    "Detección de Dengue, Diabetes e Hipertensión",
+                    "Campañas Sanitarias del Soconusco"
+                ),
+                latitud = 14.886064,
+                longitud = -92.290343,
+                esUrgencias24h = false,
+                enlaceCitasWeb = "https://www.saludchiapas.gob.mx/"
+            ),
+            CentroSalud(
+                id = "cs_5_de_febrero",
+                nombre = "Centro de Salud Urbano \"5 de Febrero\" (10 Núcleos Básicos)",
+                tipo = TipoCentro.CENTRO_SALUD,
+                direccion = "Av. 8ª Norte S/N (entre 19ª y 21ª Pte., a un costado del DIF), Col. 5 de Febrero, C.P. 30710",
+                localidad = "Público · Zona Norte Tapachula",
+                telefono = "",
+                horario = "Lunes a Viernes de 08:00 a 16:00 hrs",
+                servicios = listOf(
+                    "Consulta Médica General Gratuita",
+                    "Vacunación y Control de Niño Sano",
+                    "Control Prenatal y Salud Reproductiva",
+                    "Curaciones y Prevención de Enfermedades"
+                ),
+                latitud = 14.904200,
+                longitud = -92.271700,
+                esUrgencias24h = false,
+                enlaceCitasWeb = "https://www.saludchiapas.gob.mx/"
+            ),
+            CentroSalud(
+                id = "cs_indeco_cebadilla",
+                nombre = "Centro de Salud Urbano \"Indeco Cebadilla\"",
+                tipo = TipoCentro.CENTRO_SALUD,
+                direccion = "Av. Juan Aldama S/N (atrás de Esc. Prim. Venustiano Carranza), Col. Indeco Cebadilla, C.P. 30786",
+                localidad = "Público · Zona Sur-Poniente Tapachula",
+                telefono = "",
+                horario = "Lunes a Viernes de 08:00 a 16:00 hrs",
+                servicios = listOf(
+                    "Medicina General de Primer Nivel",
+                    "Vacunación Universal y Vida Suero Oral",
+                    "Seguimiento de Diabetes, Hipertensión y Embarazo"
+                ),
+                latitud = 14.882000,
+                longitud = -92.276400,
+                esUrgencias24h = false,
+                enlaceCitasWeb = "https://www.saludchiapas.gob.mx/"
+            ),
+            CentroSalud(
+                id = "cs_puerto_madero",
+                nombre = "Centro de Salud \"Puerto Madero\" (San Benito)",
+                tipo = TipoCentro.CENTRO_SALUD,
+                direccion = "Calzada Escolleras / 4ª Av. Oriente S/N, Poblado Puerto Madero (San Benito), C.P. 30830",
+                localidad = "Público · Puerto Madero, Tapachula",
+                telefono = "",
+                horario = "Lunes a Viernes de 08:00 a 16:00 hrs",
+                servicios = listOf(
+                    "Consulta Médica General Comunitaria",
+                    "Vacunación y Atención Materno-Infantil",
+                    "Prevención de Dengue y Golpe de Calor"
+                ),
+                latitud = 14.716300,
+                longitud = -92.421300,
+                esUrgencias24h = false,
+                enlaceCitasWeb = "https://www.saludchiapas.gob.mx/"
+            ),
+
+            // =========================================================
+            // 4. CLÍNICAS Y HOSPITALES PRIVADOS PARA PERSONAS
+            // =========================================================
+            CentroSalud(
+                id = "hosp_santa_fe",
+                nombre = "Hospital Santa Fe Tapachula",
+                tipo = TipoCentro.CLINICA_PRIVADA,
+                direccion = "Av. Las Palmas #2 / #3, Fracc. Los Laureles 1, C.P. 30780",
+                localidad = "Privado · Zona Laureles Tapachula",
+                telefono = "9626424401",
+                horario = "Urgencias y Hospitalización 24 Horas / 365 Días",
+                servicios = listOf(
+                    "Urgencias Médicas Privadas 24h",
+                    "Cirugía, Quirófano y Hospitalización",
+                    "Especialidades Médicas y Diagnóstico"
+                ),
+                latitud = 14.894654,
+                longitud = -92.249850,
+                esUrgencias24h = true,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "hosp_cofat",
+                nombre = "Hospital COFAT (Centro de Orientación Familiar de Tapachula)",
+                tipo = TipoCentro.CLINICA_PRIVADA,
+                direccion = "Calle 45 Poniente #9 / Carr. a Nueva Alemania Km 3, Col. Burocrática, C.P. 30710",
+                localidad = "Privado · Zona Norte Tapachula",
+                telefono = "9626265163",
+                horario = "Urgencias y Atención Hospitalaria 24 Horas",
+                servicios = listOf(
+                    "Urgencias 24 Horas y Hospitalización",
+                    "Ginecología, Obstetricia y Maternidad",
+                    "Cirugía General y Consulta de Especialidades"
+                ),
+                latitud = 14.945645,
+                longitud = -92.253017,
+                esUrgencias24h = true,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "hosp_metropolitano_sur",
+                nombre = "Hospital Metropolitano del Sur",
+                tipo = TipoCentro.CLINICA_PRIVADA,
+                direccion = "Calle Central Oriente, Zona Centro, C.P. 30700",
+                localidad = "Privado · Tapachula Centro",
+                telefono = "9621118061",
+                horario = "Atención Médica Privada y Especialidades",
+                servicios = listOf(
+                    "Consulta Médica General y Especialidades",
+                    "Atención Hospitalaria Privada",
+                    "Estudios Clínicos y Valoración"
+                ),
+                latitud = 14.901539,
+                longitud = -92.257076,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "clinica_guadalupe",
+                nombre = "Clínica Guadalupe",
+                tipo = TipoCentro.CLINICA_PRIVADA,
+                direccion = "7ª Calle Oriente #44 (entre 5ª y 7ª Av. Norte), Col. Centro, C.P. 30700",
+                localidad = "Privado · Tapachula Centro",
+                telefono = "9626264092",
+                horario = "Consulta y Hospitalización Privada",
+                servicios = listOf(
+                    "Hospitalización y Consultorios Médicos",
+                    "Medicina General y Especialidades",
+                    "Curaciones y Atención Ambulatoria"
+                ),
+                latitud = 14.908500,
+                longitud = -92.260500,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "sanatorio_jesus",
+                nombre = "Sanatorio de Jesús",
+                tipo = TipoCentro.CLINICA_PRIVADA,
+                direccion = "11ª Avenida Sur #84 (entre 22ª y 24ª Oriente), Col. Calcáneo Beltrán, C.P. 30790",
+                localidad = "Privado · Zona Centro-Sur Tapachula",
+                telefono = "9626266686",
+                horario = "Atención Médica y Hospitalaria",
+                servicios = listOf(
+                    "Consultorios Médicos Privados",
+                    "Hospitalización y Procedimientos",
+                    "Atención General y Especializada"
+                ),
+                latitud = 14.903800,
+                longitud = -92.261200,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "sanatorio_lourdes",
+                nombre = "Sanatorio Lourdes",
+                tipo = TipoCentro.CLINICA_PRIVADA,
+                direccion = "7ª Calle Poniente #13, Zona Centro, C.P. 30700",
+                localidad = "Privado · Tapachula Centro",
+                telefono = "9626264660",
+                telefonoAlternativo = "9626264662",
+                horario = "Consulta Externa y Hospitalización",
+                servicios = listOf(
+                    "Atención Médica Privada y Quirúrgica",
+                    "Hospitalización y Cuidados Generales",
+                    "Consultas de Especialidad"
+                ),
+                latitud = 14.910500,
+                longitud = -92.262200,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "clinica_las_flores",
+                nombre = "Clínica de Especialidades Médicas Las Flores",
+                tipo = TipoCentro.CLINICA_PRIVADA,
+                direccion = "Av. Las Flores #17 (a 100 m del Par Vial), Col. Villa de las Flores, C.P. 30782",
+                localidad = "Privado · Zona Poniente Tapachula",
+                telefono = "9621200983",
+                telefonoAlternativo = "9624897630",
+                horario = "Consulta de Especialidades y Atención Privada",
+                servicios = listOf(
+                    "Especialidades Médicas Privadas",
+                    "Consulta Externa y Seguimiento Clínico",
+                    "Valoración Médica Integral"
+                ),
+                latitud = 14.893500,
+                longitud = -92.274100,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+
+            // =========================================================
+            // 5. FARMACIAS Y CONSULTORIOS (DR. SIMI, DEL AHORRO, GUADALAJARA, ETC.)
+            // =========================================================
+            CentroSalud(
+                id = "simi_9a_norte",
+                nombre = "Farmacias Similares (Dr. Simi) + Consultorio — Suc. 9ª Norte",
+                tipo = TipoCentro.FARMACIA_CLINICA,
+                direccion = "Av. 9ª Norte #6 (entre Central Oriente y 1ª Oriente), Col. Centro, C.P. 30700",
+                localidad = "Privado · Farmacia con Consultorio Médico",
+                telefono = "9626264559",
+                telefonoAlternativo = "8009116666",
+                horario = "Lunes a Sábado 09:00 - 21:00 hrs (Consultorio por turno)",
+                servicios = listOf(
+                    "Consultorio Médico Adyacente (por orden de llegada)",
+                    "Toma de Presión, Glucosa e Inyecciones",
+                    "Medicamentos Genéricos Similares"
+                ),
+                latitud = 14.907000,
+                longitud = -92.261000,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "simi_14_poniente",
+                nombre = "Farmacias Similares (Dr. Simi) + Consultorio — Suc. 14ª Poniente",
+                tipo = TipoCentro.FARMACIA_CLINICA,
+                direccion = "14ª Calle Poniente, Zona Centro / San Sebastián, C.P. 30700",
+                localidad = "Privado · Farmacia con Consultorio Médico",
+                telefono = "8009116666",
+                horario = "Lunes a Sábado 09:00 - 21:00 hrs",
+                servicios = listOf(
+                    "Consulta Médica General de Primer Contacto",
+                    "Aplicación de Inyecciones y Curaciones",
+                    "Surtido de Recetas y Genéricos"
+                ),
+                latitud = 14.899393,
+                longitud = -92.267912,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "simi_4a_sur",
+                nombre = "Farmacias Similares (Dr. Simi) + Consultorio — Suc. 4ª Sur",
+                tipo = TipoCentro.FARMACIA_CLINICA,
+                direccion = "4ª Avenida Sur #117, Col. San Sebastián, C.P. 30790",
+                localidad = "Privado · Farmacia con Consultorio Médico",
+                telefono = "8009116666",
+                horario = "Lunes a Sábado 09:00 - 21:00 hrs",
+                servicios = listOf(
+                    "Consultorio Médico Dr. Simi",
+                    "Control de Presión y Glucosa Capilar",
+                    "Medicamentos Genéricos y Curación"
+                ),
+                latitud = 14.899000,
+                longitud = -92.265000,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "simi_indeco",
+                nombre = "Farmacias Similares (Dr. Simi) + Consultorio — Suc. Indeco",
+                tipo = TipoCentro.FARMACIA_CLINICA,
+                direccion = "Calle Flor Blanca, Col. Indeco Cebadilla, Zona Sur",
+                localidad = "Privado · Farmacia con Consultorio Médico",
+                telefono = "8009116666",
+                horario = "Lunes a Sábado 09:00 - 21:00 hrs",
+                servicios = listOf(
+                    "Consulta Médica de Primer Contacto",
+                    "Inyecciones y Toma de Signos Vitales",
+                    "Venta de Medicamentos Genéricos"
+                ),
+                latitud = 14.876013,
+                longitud = -92.263048,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "simi_perla_soconusco",
+                nombre = "Farmacias Similares (Dr. Simi) + Consultorio — Perla del Soconusco",
+                tipo = TipoCentro.FARMACIA_CLINICA,
+                direccion = "Col. Perla del Soconusco, Zona Sur-Oriente, Tapachula",
+                localidad = "Privado · Farmacia con Consultorio Médico",
+                telefono = "8009116666",
+                horario = "Lunes a Sábado 09:00 - 21:00 hrs",
+                servicios = listOf(
+                    "Consultorio Médico Adyacente",
+                    "Medicamentos Genéricos y Primeros Auxilios",
+                    "Toma de Presión Arterial"
+                ),
+                latitud = 14.878807,
+                longitud = -92.251535,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "simi_santa_ofelia",
+                nombre = "Farmacias Similares (Dr. Simi) + Consultorio — Santa Ofelia",
+                tipo = TipoCentro.FARMACIA_CLINICA,
+                direccion = "Calle Santa Ofelia, Zona Sur-Poniente, Tapachula",
+                localidad = "Privado · Farmacia con Consultorio Médico",
+                telefono = "8009116666",
+                horario = "Lunes a Sábado 09:00 - 21:00 hrs",
+                servicios = listOf(
+                    "Consulta Médica General Dr. Simi",
+                    "Medicamentos Genéricos",
+                    "Inyecciones y Curaciones Básicas"
+                ),
+                latitud = 14.869740,
+                longitud = -92.303669,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "ahorro_6a_norte",
+                nombre = "Farmacias del Ahorro + Orientación Médica — Suc. 6ª Norte",
+                tipo = TipoCentro.FARMACIA_CLINICA,
+                direccion = "6ª Avenida Norte, Col. Centro, C.P. 30700",
+                localidad = "Privado · Farmacia con Consultorio Médico",
+                telefono = "9626268161",
+                telefonoAlternativo = "8007112222",
+                horario = "Lunes a Domingo 07:00 - 23:00 hrs",
+                servicios = listOf(
+                    "Orientación Médica Gratuita (Consultorio)",
+                    "Aplicación de Inyecciones y Toma de Presión",
+                    "Farmacia Completa y Envío a Domicilio"
+                ),
+                latitud = 14.909989,
+                longitud = -92.264431,
+                esUrgencias24h = false,
+                enlaceCitasWeb = "https://www.fahorro.com/"
+            ),
+            CentroSalud(
+                id = "ahorro_3a_poniente",
+                nombre = "Farmacias del Ahorro + Orientación Médica — Suc. 3ª Poniente",
+                tipo = TipoCentro.FARMACIA_CLINICA,
+                direccion = "3ª Calle Poniente, Col. Centro, C.P. 30700",
+                localidad = "Privado · Farmacia con Consultorio Médico",
+                telefono = "8007112222",
+                telefonoAlternativo = "9626268161",
+                horario = "Lunes a Domingo 07:00 - 23:00 hrs",
+                servicios = listOf(
+                    "Orientación Médica Gratuita (según turno)",
+                    "Medicamentos de Patente, Genéricos y Cuidado Personal",
+                    "Pedido a Domicilio 800 711 2222"
+                ),
+                latitud = 14.909665,
+                longitud = -92.263914,
+                esUrgencias24h = false,
+                enlaceCitasWeb = "https://www.fahorro.com/"
+            ),
+            CentroSalud(
+                id = "ahorro_4a_sur",
+                nombre = "Farmacias del Ahorro + Orientación Médica — Suc. 4ª Sur / Universidad",
+                tipo = TipoCentro.FARMACIA_CLINICA,
+                direccion = "4ª Avenida Sur S/N, Zona Centro-Sur, C.P. 30700",
+                localidad = "Privado · Farmacia con Consultorio Médico",
+                telefono = "8007112222",
+                horario = "Lunes a Domingo 07:00 - 23:00 hrs",
+                servicios = listOf(
+                    "Orientación Médica Gratuita Adyacente",
+                    "Toma de Glucosa, Presión e Inyecciones",
+                    "Farmacia y Dermocosmética"
+                ),
+                latitud = 14.896991,
+                longitud = -92.272288,
+                esUrgencias24h = false,
+                enlaceCitasWeb = "https://www.fahorro.com/"
+            ),
+            CentroSalud(
+                id = "ahorro_17_oriente",
+                nombre = "Farmacias del Ahorro + Orientación Médica — Suc. 17 Oriente (Cadelatos)",
+                tipo = TipoCentro.FARMACIA_CLINICA,
+                direccion = "Calle 17 Oriente #35 (Local A-B-C-D), Col. Centro, C.P. 30700",
+                localidad = "Privado · Zona Centro-Oriente Tapachula",
+                telefono = "8007112222",
+                horario = "Horario Extendido / 24 Horas (confirmar consultorio)",
+                servicios = listOf(
+                    "Orientación Médica Gratuita",
+                    "Farmacia de Amplia Cobertura",
+                    "Servicio a Domicilio y Recetas"
+                ),
+                latitud = 14.911292,
+                longitud = -92.253157,
+                esUrgencias24h = false,
+                enlaceCitasWeb = "https://www.fahorro.com/"
+            ),
+            CentroSalud(
+                id = "ahorro_11_norte",
+                nombre = "Farmacias del Ahorro + Orientación Médica — Suc. 11ª Norte",
+                tipo = TipoCentro.FARMACIA_CLINICA,
+                direccion = "11ª Avenida Norte, Col. Centro, C.P. 30700",
+                localidad = "Privado · Zona Centro Tapachula",
+                telefono = "8007112222",
+                horario = "Lunes a Domingo 07:00 - 23:00 hrs",
+                servicios = listOf(
+                    "Orientación Médica Gratuita",
+                    "Surtido de Medicamentos y Genéricos",
+                    "Atención en Mostrador y Domicilio"
+                ),
+                latitud = 14.902896,
+                longitud = -92.257801,
+                esUrgencias24h = false,
+                enlaceCitasWeb = "https://www.fahorro.com/"
+            ),
+            CentroSalud(
+                id = "ahorro_laureles",
+                nombre = "Farmacias del Ahorro + Orientación Médica — Suc. Los Laureles",
+                tipo = TipoCentro.FARMACIA_CLINICA,
+                direccion = "Av. Las Palmas #79, Fracc. Los Laureles, C.P. 30780",
+                localidad = "Privado · Zona Laureles Tapachula",
+                telefono = "8007112222",
+                horario = "Lunes a Domingo 07:00 - 23:00 hrs",
+                servicios = listOf(
+                    "Orientación Médica Gratuita",
+                    "Aplicación de Inyecciones y Curación Básica",
+                    "Medicamentos y Material de Curación"
+                ),
+                latitud = 14.891242,
+                longitud = -92.251082,
+                esUrgencias24h = false,
+                enlaceCitasWeb = "https://www.fahorro.com/"
+            ),
+            CentroSalud(
+                id = "guadalajara_central_norte",
+                nombre = "Farmacias Guadalajara — Suc. Central Norte",
+                tipo = TipoCentro.FARMACIA_CLINICA,
+                direccion = "Av. Central Norte #3 (zona 39ª Poniente), Col. 5 de Febrero, C.P. 30710",
+                localidad = "Privado · Zona Norte Tapachula",
+                telefono = "9623110909",
+                horario = "Horario Extendido / Superfarmacia",
+                servicios = listOf(
+                    "Superfarmacia con Medicamentos de Patente y Genéricos",
+                    "Material de Curación, Sueros y Botiquín",
+                    "Atención Continua"
+                ),
+                latitud = 14.925818,
+                longitud = -92.253680,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "guadalajara_central_sur",
+                nombre = "Farmacias Guadalajara — Suc. Central Sur",
+                tipo = TipoCentro.FARMACIA_CLINICA,
+                direccion = "Av. Central Sur #130 (entre 2ª y 4ª Oriente), Col. Centro, C.P. 30700",
+                localidad = "Privado · Tapachula Centro",
+                telefono = "9623110931",
+                horario = "Horario Extendido / Superfarmacia",
+                servicios = listOf(
+                    "Medicamentos de Patente y Genéricos",
+                    "Artículos de Primeros Auxilios y Salud",
+                    "Atención en Zona Centro"
+                ),
+                latitud = 14.904100,
+                longitud = -92.262500,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "farmacia_esquivar",
+                nombre = "Súper Farmacias Esquivar — 20ª Poniente",
+                tipo = TipoCentro.FARMACIA_CLINICA,
+                direccion = "20ª Calle Poniente, Zona Sur-Centro, Tapachula",
+                localidad = "Privado · Farmacia Local Tapachula",
+                telefono = "",
+                horario = "Horario Comercial Diario",
+                servicios = listOf(
+                    "Venta de Medicamentos y Genéricos",
+                    "Material de Curación e Insumos Médicos"
+                ),
+                latitud = 14.898303,
+                longitud = -92.271457,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "farmacia_medico_del_sur",
+                nombre = "Farmacia y Material Médico del Sur",
+                tipo = TipoCentro.FARMACIA_CLINICA,
+                direccion = "Carretera Tapachula - Puerto Madero (zona Hospital General), Tapachula",
+                localidad = "Privado · Zona Hospitales Sur",
+                telefono = "",
+                horario = "Atención Cercana a Zona Hospitalaria",
+                servicios = listOf(
+                    "Medicamentos Especializados y Material Médico",
+                    "Insumos Hospitalarios y Curaciones"
+                ),
+                latitud = 14.842854,
+                longitud = -92.315093,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+
+            // =========================================================
+            // 6. CENTROS DE SALUD ANIMAL / VETERINARIAS (PÚBLICAS Y PRIVADAS)
+            // =========================================================
+            CentroSalud(
+                id = "zoonosis_distrito_vii",
+                nombre = "Módulo de Salud Animal y Zoonosis — Distrito de Salud VII",
+                tipo = TipoCentro.VETERINARIA,
+                direccion = "Carretera Antiguo Aeropuerto S/N (Jurisdicción Sanitaria VII), Col. Nuevo Milenio, C.P. 30797",
+                localidad = "Público · Salud Animal y Zoonosis",
+                telefono = "9626281050",
+                horario = "Lunes a Viernes de 08:00 a 16:00 hrs + Brigadas en Colonias",
+                servicios = listOf(
+                    "Vacunación Antirrábica Gratuita Canina y Felina",
+                    "Orientación y Control de Zoonosis (mordeduras)",
+                    "Información de Campañas Municipales de Esterilización"
+                ),
+                latitud = 14.886064,
+                longitud = -92.290343,
+                esUrgencias24h = false,
+                enlaceCitasWeb = "https://www.saludchiapas.gob.mx/"
+            ),
+            CentroSalud(
+                id = "vet_del_bosque",
+                nombre = "Clínica Veterinaria del Bosque",
+                tipo = TipoCentro.VETERINARIA,
+                direccion = "9ª Avenida Sur, Zona Sur, Tapachula",
+                localidad = "Privado · Clínica Veterinaria",
+                telefono = "",
+                horario = "Horario Comercial (Lunes a Sábado)",
+                servicios = listOf(
+                    "Consulta Veterinaria para Mascotas",
+                    "Vacunación y Desparasitación",
+                    "Atención Clínica Veterinaria"
+                ),
+                latitud = 14.879046,
+                longitud = -92.274313,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "vet_kennel",
+                nombre = "Clínica Veterinaria Kennel",
+                tipo = TipoCentro.VETERINARIA,
+                direccion = "8ª Avenida Norte y Calle 33 Poniente, Col. 5 de Febrero, C.P. 30710",
+                localidad = "Privado · Zona Norte Tapachula",
+                telefono = "9621062300",
+                horario = "Lunes a Sábado 08:00 - 18:00 | Domingo 10:00 - 12:00 hrs",
+                servicios = listOf(
+                    "Consulta Veterinaria, Cirugías y Quirófano",
+                    "Ultrasonido y Hospitalización para Mascotas",
+                    "Vacunación, Desparasitación y Estética"
+                ),
+                latitud = 14.922500,
+                longitud = -92.263000,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "vet_clinicachorros_norte",
+                nombre = "CliniCachorros Norte (Clínica Veterinaria Cachorros)",
+                tipo = TipoCentro.VETERINARIA,
+                direccion = "7ª Avenida Norte #140, Col. 5 de Febrero, C.P. 30710",
+                localidad = "Privado · Zona Norte Tapachula",
+                telefono = "9626265869",
+                horario = "Lunes a Sábado 09:00 - 18:00 hrs",
+                servicios = listOf(
+                    "Medicina General para Perros y Gatos",
+                    "Hospitalización y Curaciones Veterinarias",
+                    "Vacunas y Control Preventivo"
+                ),
+                latitud = 14.920500,
+                longitud = -92.261500,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "vet_angeles",
+                nombre = "Clínica Veterinaria Ángeles",
+                tipo = TipoCentro.VETERINARIA,
+                direccion = "Av. Miguel Lerdo de Tejada (Prol. 7ª Sur) #36-A, Col. Benito Juárez, C.P. 30790",
+                localidad = "Privado · Zona Benito Juárez Tapachula",
+                telefono = "9621523629",
+                horario = "Lunes a Viernes 10:00 - 19:00 | Sábado 10:00 - 16:00 hrs",
+                servicios = listOf(
+                    "Consulta Médica Veterinaria",
+                    "Vacunación, Desparasitación y Profilaxis",
+                    "Atención por Cita y WhatsApp"
+                ),
+                latitud = 14.890100,
+                longitud = -92.266400,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "vet_animals",
+                nombre = "Veterinaria Animal's",
+                tipo = TipoCentro.VETERINARIA,
+                direccion = "Calle Central Sur Oriente #90, Col. Centro, C.P. 30700",
+                localidad = "Privado · Tapachula Centro",
+                telefono = "9626261943",
+                horario = "Horario Comercial (Lunes a Sábado)",
+                servicios = listOf(
+                    "Consultas y Revisiones Veterinarias",
+                    "Farmacia y Alimentos Veterinarios",
+                    "Cuidado Preventivo para Mascotas"
+                ),
+                latitud = 14.904500,
+                longitud = -92.261200,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "vet_tapachula",
+                nombre = "Veterinaria Tapachula",
+                tipo = TipoCentro.VETERINARIA,
+                direccion = "2ª Avenida Norte y 3ª Poniente / 2ª Oriente, Col. Centro, C.P. 30700",
+                localidad = "Privado · Tapachula Centro",
+                telefono = "9626262360",
+                horario = "Horario Comercial (confirmar guardias por teléfono)",
+                servicios = listOf(
+                    "Consulta Veterinaria, Cirugías y Ultrasonido",
+                    "Internamiento de Mascotas",
+                    "Venta de Fármacos Veterinarios"
+                ),
+                latitud = 14.907200,
+                longitud = -92.261800,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            )
+        )
+    }
+
+    fun obtenerContactosEmergencia(): List<ContactoEmergencia> {
+        return listOf(
+            ContactoEmergencia(
+                id = "911",
+                titulo = "911 — Emergencias Nacional",
+                entidad = "Centro de Control y Comando (C5 Chiapas)",
+                telefono = "911",
+                descripcion = "Línea única oficial para solicitar ambulancias, auxilio médico, policía, bomberos y rescate en todo Tapachula y el Soconusco.",
+                esPrioritario = true
+            ),
+            ContactoEmergencia(
+                id = "cruz_roja_tapachula",
+                titulo = "Cruz Roja Mexicana Delegación Tapachula",
+                entidad = "Atención Prehospitalaria y Ambulancias",
+                telefono = "9626261949",
+                telefonoAlternativo = "9626253506",
+                descripcion = "9ª Avenida Norte esq. 1ª Calle Oriente, Col. Centro. Ambulancias 24 horas, primeros auxilios y traslados urgentes.",
+                esPrioritario = true
+            ),
+            ContactoEmergencia(
+                id = "pc_tapachula",
+                titulo = "Protección Civil Municipal Tapachula",
+                entidad = "Gobierno Municipal de Tapachula",
+                telefono = "9626261085",
+                telefonoAlternativo = "9626263957",
+                descripcion = "Rescate en accidentes, traslados médicos de emergencia, inundaciones, sismos y contingencias en Tapachula y ejidos.",
+                esPrioritario = true
+            ),
+            ContactoEmergencia(
+                id = "bomberos_tapachula",
+                titulo = "Heroico Cuerpo de Bomberos de Tapachula",
+                entidad = "Rescate y Combate a Incendios",
+                telefono = "9626252065",
+                descripcion = "8ª Av. Sur entre 8ª y 10ª Pte., Col. Centro. Atención a incendios, fugas de gas, rescates vehiculares y emergencias químicas.",
+                esPrioritario = true
+            ),
+            ContactoEmergencia(
+                id = "hosp_urgencias_tapachula",
+                titulo = "Urgencias Hospital General de Tapachula",
+                entidad = "IMSS-Bienestar / Segundo Nivel",
+                telefono = "9626281050",
+                descripcion = "Carretera Antiguo Aeropuerto S/N. Urgencias 24 horas, traumatología, quirófano, ginecología y pediatría.",
+                esPrioritario = true
+            ),
+            ContactoEmergencia(
+                id = "linea_vida",
+                titulo = "Línea de la Vida (Salud Mental Federal)",
+                entidad = "Secretaría de Salud Federal",
+                telefono = "8009112000",
+                descripcion = "Atención psicológica gratuita y confidencial, crisis de ansiedad, depresión, prevención del suicidio y apoyo en adicciones las 24 horas.",
+                esPrioritario = false
+            ),
+            ContactoEmergencia(
+                id = "089",
+                titulo = "089 — Denuncia Anónima Chiapas",
+                entidad = "Gobierno del Estado de Chiapas",
+                telefono = "089",
+                descripcion = "Línea confidencial 24 horas para reportes anónimos de delitos, extorsión o situaciones de riesgo ciudadano.",
+                esPrioritario = false
+            )
+        )
+    }
+
+    fun obtenerPortalesCitas(): List<PortalCita> {
+        return listOf(
+            PortalCita(
+                id = "cita_imss",
+                institucion = "IMSS Ordinario",
+                titulo = "Cita Médica Digital IMSS (HGZ 1 / UMF 11)",
+                tipoPoblacion = "Trabajadores y derechohabientes asegurados al IMSS",
+                urlWeb = "https://citamedicadigital.imss.gob.mx/",
+                urlRespaldo = "https://www.imss.gob.mx/cita-medica",
+                telefonoCitas = "8006812525",
+                requisitos = listOf(
+                    "CURP del paciente",
+                    "Número de Seguridad Social (NSS)",
+                    "Correo electrónico activo para confirmación",
+                    "Adscripción vigente en UMF No. 11 o HGZ No. 1"
+                ),
+                instrucciones = "Ingresa al portal oficial de Cita Médica Digital del IMSS, selecciona tu consulta de medicina familiar en turno matutino o vespertino y guarda tu comprobante."
+            ),
+            PortalCita(
+                id = "cita_imss_bienestar",
+                institucion = "IMSS-Bienestar (Salud Gratuita)",
+                titulo = "Registro y Credencialización IMSS-Bienestar Tapachula",
+                tipoPoblacion = "Población sin seguridad social (Hospital General y Centros de Salud)",
+                urlWeb = "https://registro.imssbienestar.gob.mx/",
+                urlRespaldo = "https://imssbienestar.gob.mx/",
+                telefonoCitas = "8000300325",
+                requisitos = listOf(
+                    "CURP",
+                    "Identificación oficial con fotografía (INE)",
+                    "Comprobante de domicilio reciente en Tapachula",
+                    "Fotografía digital de rostro para credencialización"
+                ),
+                instrucciones = "Regístrate en línea para obtener tu credencial gratuita de servicios médicos y medicamentos en el Hospital General de Tapachula y Centros de Salud Urbanos."
+            ),
+            PortalCita(
+                id = "cita_issste",
+                institucion = "ISSSTE",
+                titulo = "Oficina Virtual y Citas ISSSTE (Hospital Dr. Roberto Nettel Flores)",
+                tipoPoblacion = "Trabajadores federales, docentes y pensionados ISSSTE",
+                urlWeb = "https://oficinavirtual.issste.gob.mx/",
+                telefonoCitas = "5540001000",
+                requisitos = listOf(
+                    "RFC con homoclave",
+                    "CURP del trabajador o derechohabiente",
+                    "Carnet de citas médicas"
+                ),
+                instrucciones = "Agenda tu cita médica en la Oficina Virtual ISSSTE o a través de la línea telefónica Asissste (55 4000 1000) teniendo a la mano tu RFC."
+            ),
+            PortalCita(
+                id = "cita_isstech",
+                institucion = "ISSTECH Chiapas",
+                titulo = "Citas y Servicios ISSTECH (Clínica Hospital Tapachula)",
+                tipoPoblacion = "Trabajadores del Gobierno del Estado de Chiapas y magisterio estatal",
+                urlWeb = "https://servicios.isstech.gob.mx/Isstech.php",
+                urlRespaldo = "https://www.isstech.gob.mx/portal/",
+                telefonoCitas = "9626253063",
+                requisitos = listOf(
+                    "CLIP (Clave de Identificación Personal)",
+                    "Código de Afiliación (RFC sin homoclave)",
+                    "Credencial vigente de derechohabiente ISSTECH"
+                ),
+                instrucciones = "Accede a ISSTECH Digital con tu CLIP y Código de Afiliación para programar consultas familiares, verificar trámites o consultar resultados."
+            ),
+            PortalCita(
+                id = "portal_ssa_chiapas",
+                institucion = "Secretaría de Salud Chiapas",
+                titulo = "Jurisdicción Sanitaria VII y Campañas en Tapachula",
+                tipoPoblacion = "Toda la población de Tapachula y el Soconusco",
+                urlWeb = "https://www.saludchiapas.gob.mx/",
+                urlRespaldo = "https://tapachula.gob.mx/",
+                telefonoCitas = null,
+                requisitos = listOf(
+                    "Cartilla Nacional de Salud",
+                    "CURP"
+                ),
+                instrucciones = "Consulta el calendario de vacunación, brigadas de nebulización contra dengue, jornadas de mastografía y módulos itinerantes de salud en Tapachula."
+            )
+        )
+    }
+
+    fun obtenerConsejosSalud(): List<ConsejoSalud> {
+        return listOf(
+            ConsejoSalud(
+                id = "dengue_tapachula",
+                categoria = "Enfermedades por Vectores",
+                titulo = "Prevención de Dengue, Zika y Chikungunya en Tapachula",
+                descripcion = "Por el clima cálido-húmedo y las lluvias intensas de Tapachula, el mosquito Aedes aegypti se reproduce rápidamente en patios, azoteas y depósitos de agua limpia.",
+                recomendaciones = listOf(
+                    "LAVA con jabón y cepillo tinacos, piletas, cisternas, tambos y bebederos de mascotas cada semana.",
+                    "TAPA todo recipiente donde almacenes agua para consumo o limpieza doméstica.",
+                    "VOLTEA cubetas, macetas, llantas y recipientes en patios que puedan acumular agua de lluvia.",
+                    "TIRA cacharros, botellas y latas en desuso y mantén limpias canaletas de techo.",
+                    "Usa repelente y mosquiteros en puertas y ventanas, especialmente al amanecer y atardecer."
+                ),
+                cuandoAcudirAUrgencias = "Si presentas fiebre alta, dolor intenso detrás de los ojos, dolor abdominal fuerte, sangrado de encías o nariz, moretones o vómito persistente, NO te automediques (evita aspirina, ibuprofeno o naproxeno) y acude de inmediato a Urgencias del Hospital General de Tapachula o tu clínica."
+            ),
+            ConsejoSalud(
+                id = "calor_soconusco",
+                categoria = "Clima y Temporada",
+                titulo = "Golpe de Calor y Deshidratación en la Costa de Chiapas",
+                descripcion = "Las altas temperaturas y la humedad del Soconusco incrementan el riesgo de deshidratación y golpe de calor en niñas, niños menores de 5 años, adultos mayores y personas que trabajan al aire libre.",
+                recomendaciones = listOf(
+                    "Bebe al menos 2 litros de agua purificada o hervida al día, incluso antes de sentir sed.",
+                    "Evita exposición directa al sol entre las 11:00 AM y las 4:00 PM.",
+                    "Usa ropa ligera de algodón, colores claros, sombrero o sombrilla y protector solar.",
+                    "Solicita sobres gratuitos de Vida Suero Oral en el Centro de Salud Urbano Tapachula o Jurisdicción Sanitaria VII."
+                ),
+                cuandoAcudirAUrgencias = "Piel muy caliente y enrojecida sin sudoración, mareos intensos, confusión, pulso acelerado o desmayo son urgencias médicas: traslada a la persona a un lugar fresco y llama al 911 o Cruz Roja Tapachula (962 626 1949)."
+            ),
+            ConsejoSalud(
+                id = "cronicas_tapachula",
+                categoria = "Salud del Adulto",
+                titulo = "Control Oportuno de Diabetes e Hipertensión",
+                descripcion = "La hipertensión arterial y la diabetes tipo 2 suelen avanzar sin síntomas evidentes, pero detectadas a tiempo pueden controlarse eficazmente en primer nivel.",
+                recomendaciones = listOf(
+                    "Acude una vez al mes a tu Centro de Salud Urbano, UMF 11, ISSSTE o ISSTECH para revisión gratuita de presión y glucosa.",
+                    "Reduce el consumo de refrescos, bebidas azucaradas, sal en exceso y alimentos ultraprocesados.",
+                    "Realiza al menos 30 minutos diarios de caminata en horarios frescos (mañana o tarde).",
+                    "Respeta los horarios de tus medicamentos y nunca los suspendas sin indicación médica."
+                ),
+                cuandoAcudirAUrgencias = "Dolor opresivo en el pecho o brazo izquierdo, dificultad repentina para hablar o mover un lado del cuerpo, presión muy elevada con dolor de cabeza intenso o glucosa mayor a 300 mg/dL requieren atención inmediata en Urgencias."
+            ),
+            ConsejoSalud(
+                id = "embarazo_tapachula",
+                categoria = "Salud Materna",
+                titulo = "Control Prenatal y Signos de Alarma en el Embarazo",
+                descripcion = "Toda mujer embarazada en Tapachula tiene derecho a seguimiento prenatal gratuito y oportuno desde el primer trimestre, con red de atención de segundo y tercer nivel.",
+                recomendaciones = listOf(
+                    "Acude al menos a 5 consultas prenatales programadas durante todo el embarazo.",
+                    "Toma ácido fólico y hierro diariamente siguiendo la receta de tu unidad médica.",
+                    "Mantén completas tus vacunas maternas recomendadas (Tdpa, Influenza y Tétanos).",
+                    "Ten definido tu plan de emergencia familiar hacia el Hospital General de Tapachula o tu hospital de adscripción."
+                ),
+                cuandoAcudirAUrgencias = "Dolor de cabeza intenso, ver lucecitas o zumbido de oídos, hinchazón súbita de cara o manos, sangrado o salida de líquido vaginal, fiebre o disminución de movimientos del bebé: acude de INMEDIATO a Urgencias del Hospital General de Tapachula (o Ciudad Salud si cuentas con referencia obstétrica)."
+            )
+        )
+    }
+}

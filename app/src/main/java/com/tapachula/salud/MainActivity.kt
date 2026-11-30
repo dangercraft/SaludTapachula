@@ -1,0 +1,308 @@
+package com.tapachula.salud
+
+import android.content.Context
+import android.os.Bundle
+import android.view.Window
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.defaultMinSize
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.tapachula.salud.presentation.navigation.AppNavHost
+import com.tapachula.salud.presentation.navigation.Screen
+import com.tapachula.salud.presentation.navigation.bottomNavScreens
+import com.tapachula.salud.presentation.navigation.navigateToTopLevelTab
+import com.tapachula.salud.presentation.theme.LocalAppExtraColors
+import com.tapachula.salud.presentation.theme.SaludTapachulaTheme
+
+class MainActivity : ComponentActivity() {
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        requestWindowFeature(Window.FEATURE_NO_TITLE)
+        super.onCreate(savedInstanceState)
+        actionBar?.hide()
+        enableEdgeToEdge()
+
+        val app = application as SaludTapachulaApp
+        val repository = app.repository
+        val updateManager = app.updateManager
+        val userHealthPrefsManager = app.userHealthPrefsManager
+        val medicationAlarmManager = app.medicationAlarmManager
+        val prefs = getSharedPreferences("salud_tapachula_prefs", Context.MODE_PRIVATE)
+
+        setContent {
+            val systemInDark = isSystemInDarkTheme()
+            var isDarkMode by remember {
+                mutableStateOf(
+                    if (prefs.contains("dark_mode")) {
+                        prefs.getBoolean("dark_mode", systemInDark)
+                    } else {
+                        systemInDark
+                    }
+                )
+            }
+
+            val largeTextMode by userHealthPrefsManager.largeTextMode.collectAsState()
+
+            LaunchedEffect(Unit) {
+                updateManager.verificarSiTocaAutoChequeo(intervaloHoras = 12L)
+            }
+
+            SaludTapachulaTheme(darkTheme = isDarkMode, largeText = largeTextMode) {
+                val extraColors = LocalAppExtraColors.current
+                val updateState by updateManager.uiState.collectAsState()
+                val navController = rememberNavController()
+                val navBackStackEntry by navController.currentBackStackEntryAsState()
+                val currentRoute = navBackStackEntry?.destination?.route
+
+                val alternarTema = {
+                    val next = !isDarkMode
+                    isDarkMode = next
+                    prefs.edit().putBoolean("dark_mode", next).apply()
+                }
+
+                Scaffold(
+                    containerColor = MaterialTheme.colorScheme.background,
+                    topBar = {
+                        MinimalSaludTopBar(
+                            isDarkMode = isDarkMode,
+                            isPerfilActive = currentRoute == Screen.Perfil.route,
+                            hasUpdateAvailable = updateState.hasApkUpdate || updateState.hasCatalogUpdate,
+                            onToggleTheme = alternarTema,
+                            onOpenPerfil = {
+                                if (currentRoute == Screen.Perfil.route) {
+                                    navController.popBackStack()
+                                } else {
+                                    navController.navigate(Screen.Perfil.route) {
+                                        launchSingleTop = true
+                                    }
+                                }
+                            }
+                        )
+                    },
+                    bottomBar = {
+                        Surface(
+                            color = MaterialTheme.colorScheme.surface,
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Column {
+                                HorizontalDivider(
+                                    thickness = 0.75.dp,
+                                    color = extraColors.hairlineBorder
+                                )
+                                NavigationBar(
+                                    tonalElevation = 0.dp,
+                                    containerColor = Color.Transparent,
+                                    modifier = Modifier
+                                        .navigationBarsPadding()
+                                        .defaultMinSize(minHeight = 64.dp)
+                                ) {
+                                    bottomNavScreens.forEach { screen ->
+                                        val selected = when (screen) {
+                                            Screen.Mapa -> currentRoute?.startsWith("mapa") == true
+                                            else -> currentRoute == screen.route
+                                        }
+
+                                        NavigationBarItem(
+                                            selected = selected,
+                                            onClick = {
+                                                navigateToTopLevelTab(navController, screen.route)
+                                            },
+                                            icon = {
+                                                Icon(
+                                                    imageVector = screen.icon,
+                                                    contentDescription = screen.title,
+                                                    modifier = Modifier.size(22.dp)
+                                                )
+                                            },
+                                            label = {
+                                                Text(
+                                                    text = screen.title,
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                                    maxLines = 1
+                                                )
+                                            },
+                                            alwaysShowLabel = false,
+                                            colors = NavigationBarItemDefaults.colors(
+                                                selectedIconColor = MaterialTheme.colorScheme.primary,
+                                                selectedTextColor = MaterialTheme.colorScheme.primary,
+                                                unselectedIconColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                unselectedTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                indicatorColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                ) { innerPadding ->
+                    AppNavHost(
+                        navController = navController,
+                        repository = repository,
+                        updateManager = updateManager,
+                        userHealthPrefsManager = userHealthPrefsManager,
+                        medicationAlarmManager = medicationAlarmManager,
+                        isDarkMode = isDarkMode,
+                        onToggleTheme = alternarTema,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(innerPadding)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun MinimalSaludTopBar(
+    isDarkMode: Boolean,
+    isPerfilActive: Boolean,
+    hasUpdateAvailable: Boolean,
+    onToggleTheme: () -> Unit,
+    onOpenPerfil: () -> Unit
+) {
+    val extraColors = LocalAppExtraColors.current
+    TopAppBar(
+        title = {
+            Column {
+                Text(
+                    text = "Salud Tapachula",
+                    style = MaterialTheme.typography.titleLarge,
+                    color = MaterialTheme.colorScheme.onBackground
+                )
+                Text(
+                    text = "Tapachula, Chiapas",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+        },
+        actions = {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(end = 12.dp)
+            ) {
+                Box {
+                    Surface(
+                        shape = CircleShape,
+                        color = if (isPerfilActive) {
+                            MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                        } else {
+                            extraColors.tonalSurface
+                        },
+                        border = BorderStroke(
+                            width = if (isPerfilActive) 1.25.dp else 0.75.dp,
+                            color = if (isPerfilActive) {
+                                MaterialTheme.colorScheme.primary
+                            } else {
+                                extraColors.hairlineBorder
+                            }
+                        ),
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(CircleShape)
+                            .clickable(onClick = onOpenPerfil)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = Icons.Rounded.AccountCircle,
+                                contentDescription = "Perfil y actualizaciones",
+                                tint = if (isPerfilActive) {
+                                    MaterialTheme.colorScheme.primary
+                                } else {
+                                    MaterialTheme.colorScheme.onSurface
+                                },
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                    }
+                    if (hasUpdateAvailable) {
+                        Box(
+                            modifier = Modifier
+                                .align(Alignment.TopEnd)
+                                .offset(x = (-2).dp, y = 2.dp)
+                                .size(9.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primary)
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = CircleShape,
+                    color = extraColors.tonalSurface,
+                    border = BorderStroke(0.75.dp, extraColors.hairlineBorder),
+                    modifier = Modifier
+                        .size(36.dp)
+                        .clip(CircleShape)
+                        .clickable(onClick = onToggleTheme)
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            imageVector = if (isDarkMode) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
+                            contentDescription = if (isDarkMode) "Cambiar a modo claro" else "Cambiar a modo oscuro",
+                            tint = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+            }
+        },
+        colors = TopAppBarDefaults.topAppBarColors(
+            containerColor = MaterialTheme.colorScheme.background,
+            scrolledContainerColor = MaterialTheme.colorScheme.background,
+            titleContentColor = MaterialTheme.colorScheme.onBackground,
+            actionIconContentColor = MaterialTheme.colorScheme.onBackground
+        )
+    )
+}
