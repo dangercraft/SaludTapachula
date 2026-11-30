@@ -128,57 +128,6 @@ fun InicioScreen(
             .padding(horizontal = 16.dp, vertical = 10.dp),
         verticalArrangement = Arrangement.spacedBy(16.dp)
     ) {
-        // HERO CARD ESTILO APPLE HEALTH
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(22.dp))
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(extraColors.heroStart, extraColors.heroEnd)
-                    )
-                )
-                .padding(20.dp)
-        ) {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = Color.White.copy(alpha = 0.16f)
-                ) {
-                    Row(
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(6.dp)
-                                .clip(CircleShape)
-                                .background(extraColors.success)
-                        )
-                        Spacer(Modifier.width(6.dp))
-                        Text(
-                            text = "Tapachula · Región Soconusco",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = Color.White,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                    }
-                }
-
-                Text(
-                    text = "Tu red de salud en un toque",
-                    style = MaterialTheme.typography.headlineSmall,
-                    color = Color.White
-                )
-
-                Text(
-                    text = "Hospitales 24h, clínicas públicas y privadas, farmacias con consultorio, salud animal, citas médicas y mapa GPS de Tapachula.",
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.90f)
-                )
-            }
-        }
-
         // TARJETA COMPACTA DE AUXILIO RÁPIDO (911 · CRUZ ROJA · PROTECCIÓN CIVIL)
         Surface(
             shape = RoundedCornerShape(20.dp),
