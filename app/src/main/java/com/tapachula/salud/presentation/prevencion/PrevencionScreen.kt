@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import com.tapachula.salud.data.repository.SaludTapachulaRepository
 import com.tapachula.salud.domain.model.ConsejoSalud
 import com.tapachula.salud.presentation.theme.LocalAppExtraColors
+import com.tapachula.salud.presentation.theme.LocalAppStrings
 
 @Composable
 fun PrevencionScreen(
@@ -40,6 +41,7 @@ fun PrevencionScreen(
     modifier: Modifier = Modifier
 ) {
     val extraColors = LocalAppExtraColors.current
+    val strings = LocalAppStrings.current
     val consejos = remember { repository.obtenerConsejosSalud() }
 
     LazyColumn(
@@ -77,14 +79,14 @@ fun PrevencionScreen(
                     Spacer(Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = "Prevención y Cuidado",
+                            text = strings["prev_titulo"],
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "Guías prácticas diseñadas para el clima tropical y las necesidades de salud de Tapachula y la región del Soconusco.",
+                            text = strings["prev_intro"],
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -104,6 +106,7 @@ private fun TarjetaConsejoSalud(
     consejo: ConsejoSalud
 ) {
     val extraColors = LocalAppExtraColors.current
+    val strings = LocalAppStrings.current
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -117,7 +120,7 @@ private fun TarjetaConsejoSalud(
                 shape = RoundedCornerShape(999.dp)
             ) {
                 Text(
-                    text = consejo.categoria,
+                    text = strings.tr(consejo.categoria),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold,
@@ -128,7 +131,7 @@ private fun TarjetaConsejoSalud(
             Spacer(Modifier.height(8.dp))
 
             Text(
-                text = consejo.titulo,
+                text = strings.tr(consejo.titulo),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -137,7 +140,7 @@ private fun TarjetaConsejoSalud(
             Spacer(Modifier.height(6.dp))
 
             Text(
-                text = consejo.descripcion,
+                text = strings.tr(consejo.descripcion),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -145,7 +148,7 @@ private fun TarjetaConsejoSalud(
             Spacer(Modifier.height(12.dp))
 
             Text(
-                text = "Medidas recomendadas",
+                text = strings["prev_medidas"],
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -166,7 +169,7 @@ private fun TarjetaConsejoSalud(
                     )
                     Spacer(Modifier.width(7.dp))
                     Text(
-                        text = rec,
+                        text = strings.tr(rec),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -191,7 +194,7 @@ private fun TarjetaConsejoSalud(
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = "¿Cuándo acudir a urgencias?",
+                            text = strings["prev_urgencias_titulo"],
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = extraColors.danger
@@ -199,7 +202,7 @@ private fun TarjetaConsejoSalud(
                     }
                     Spacer(Modifier.height(5.dp))
                     Text(
-                        text = consejo.cuandoAcudirAUrgencias,
+                        text = strings.tr(consejo.cuandoAcudirAUrgencias),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurface
                     )

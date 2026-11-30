@@ -70,6 +70,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.tapachula.salud.data.i18n.LanguageCatalog
+import com.tapachula.salud.data.i18n.LanguagePackManager
 import com.tapachula.salud.data.local.FichaMedicaIce
 import com.tapachula.salud.data.local.UserHealthPrefsManager
 import com.tapachula.salud.data.repository.SaludTapachulaRepository
@@ -83,11 +85,13 @@ import com.tapachula.salud.util.CentroActionsHelper
 @Composable
 fun PerfilScreen(
     repository: SaludTapachulaRepository,
+    languagePackManager: LanguagePackManager,
     updateManager: AppUpdateManager,
     userHealthPrefsManager: UserHealthPrefsManager,
     isDarkMode: Boolean,
     onToggleTheme: () -> Unit,
     onOpenMedicinas: () -> Unit,
+    onOpenIdiomas: () -> Unit,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -101,7 +105,8 @@ fun PerfilScreen(
     val perfilActivo by userHealthPrefsManager.perfilActivo.collectAsState()
     val mapaSoloOffline by userHealthPrefsManager.mapaSoloOffline.collectAsState()
     val largeTextMode by userHealthPrefsManager.largeTextMode.collectAsState()
-    val idiomaCodigo by userHealthPrefsManager.idiomaCodigo.collectAsState()
+    val activeLangCode by languagePackManager.activeLanguageCode.collectAsState()
+    val activeLang = remember(activeLangCode) { LanguageCatalog.findByCode(activeLangCode) }
     val tieneMascotas by userHealthPrefsManager.tieneMascotas.collectAsState()
     val mascotas by userHealthPrefsManager.mascotas.collectAsState()
     val cacheMapaMb = remember { userHealthPrefsManager.calcularCacheMapaMb() }
@@ -124,6 +129,12 @@ fun PerfilScreen(
     var contactoNombreIce by remember(fichaIce) { mutableStateOf(fichaIce.contactoNombre) }
     var contactoTelIce by remember(fichaIce) { mutableStateOf(fichaIce.contactoTelefono) }
     var fichaGuardadaOk by remember { mutableStateOf(false) }
+
+    val otaStatusResolved = if (updateState.statusMessage.isNotBlank()) {
+        updateState.statusMessage
+    } else {
+        strings.fmt(updateState.statusKey, *updateState.statusArgs.toTypedArray())
+    }
 
     Column(
         modifier = modifier
@@ -149,7 +160,7 @@ fun PerfilScreen(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                        contentDescription = "Volver",
+                        contentDescription = strings["cd_back"],
                         modifier = Modifier.size(18.dp),
                         tint = MaterialTheme.colorScheme.onSurface
                     )
@@ -158,13 +169,13 @@ fun PerfilScreen(
             Spacer(Modifier.width(12.dp))
             Column {
                 Text(
-                    text = strings.perfilTitulo,
+                    text = strings["perfil_titulo"],
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
-                    text = strings.perfilSubtitulo,
+                    text = strings["perfil_subtitulo"],
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -201,19 +212,19 @@ fun PerfilScreen(
                 Spacer(Modifier.width(14.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "Salud Tapachula",
+                        text = strings["app_title"],
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = Color.White
                     )
                     Text(
-                        text = "Versión instalada: v${updateState.currentVersionName} (build ${updateState.currentVersionCode})",
+                        text = strings.fmt("version_instalada", updateState.currentVersionName, updateState.currentVersionCode),
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.92f)
                     )
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "Catálogo activo: Rev. ${updateState.appliedCatalogRevision} · ${centros.size} unidades médicas",
+                        text = strings.fmt("catalogo_activo", updateState.appliedCatalogRevision, centros.size),
                         style = MaterialTheme.typography.labelMedium,
                         color = Color.White.copy(alpha = 0.85f),
                         fontWeight = FontWeight.SemiBold
@@ -222,7 +233,58 @@ fun PerfilScreen(
             }
         }
 
-        // Tarjeta principal: Actualizaciones en línea
+        // Selector de Idioma Mundial (descarga bajo demanda + confirmación)
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(0.75.dp, extraColors.hairlineBorder),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .clickable(onClick = onOpenIdiomas)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.padding(16.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                    Icon(
+                        imageVector = Icons.Rounded.Language,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = strings.fmt("lang_card_title", "${activeLang.flag} ${activeLang.nativeName}"),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = strings["lang_card_sub"],
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                ) {
+                    Text(
+                        text = strings["lang_change_btn"],
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
+                }
+            }
+        }
+
+        // Centro de Actualizaciones OTA
         Surface(
             shape = RoundedCornerShape(18.dp),
             color = MaterialTheme.colorScheme.surface,
@@ -246,7 +308,7 @@ fun PerfilScreen(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "Centro de Actualizaciones",
+                            text = strings["centro_actualizaciones"],
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
@@ -261,7 +323,6 @@ fun PerfilScreen(
                     }
                 }
 
-                // Caja de estado
                 Surface(
                     shape = RoundedCornerShape(12.dp),
                     color = if (updateState.errorMessage != null) {
@@ -289,7 +350,7 @@ fun PerfilScreen(
                             )
                             Spacer(Modifier.width(8.dp))
                             Text(
-                                text = updateState.statusMessage,
+                                text = otaStatusResolved,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -297,7 +358,7 @@ fun PerfilScreen(
                         if (!updateState.errorMessage.isNullOrBlank()) {
                             Spacer(Modifier.height(4.dp))
                             Text(
-                                text = "Detalle: ${updateState.errorMessage}",
+                                text = strings.fmt("ota_detalle", updateState.errorMessage ?: ""),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = extraColors.danger
                             )
@@ -315,7 +376,7 @@ fun PerfilScreen(
                                 .clip(RoundedCornerShape(999.dp))
                         )
                         Text(
-                            text = "Descargando paquete: ${updateState.downloadProgress}%",
+                            text = strings.fmt("descargando_paquete", updateState.downloadProgress),
                             style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.primary,
                             fontWeight = FontWeight.SemiBold
@@ -336,7 +397,7 @@ fun PerfilScreen(
                             color = MaterialTheme.colorScheme.onPrimary
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text("Comprobando en línea...")
+                        Text(strings["comprobando_linea"])
                     } else {
                         Icon(
                             imageVector = Icons.Rounded.Refresh,
@@ -344,25 +405,29 @@ fun PerfilScreen(
                             modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text("Buscar actualizaciones en línea")
+                        Text(strings["buscar_actualizaciones"])
                     }
                 }
 
-                // Detalles del manifiesto remoto cuando ya se consultó
                 val manifest = updateState.latestManifest
                 if (manifest != null) {
                     HorizontalDivider(thickness = 0.75.dp, color = extraColors.hairlineBorder)
 
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text(
-                            text = "Última versión publicada: v${manifest.latestVersionName} (build ${manifest.latestVersionCode}) · Catálogo Rev. ${manifest.catalogRevision}",
+                            text = strings.fmt(
+                                "ultima_version_pub",
+                                manifest.latestVersionName,
+                                manifest.latestVersionCode,
+                                manifest.catalogRevision
+                            ),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         if (manifest.publishedAt.isNotBlank()) {
                             Text(
-                                text = "Fecha: ${manifest.publishedAt}",
+                                text = strings.fmt("fecha_label", manifest.publishedAt),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -398,9 +463,9 @@ fun PerfilScreen(
                             Spacer(Modifier.width(8.dp))
                             Text(
                                 if (updateState.downloadedApkPath != null) {
-                                    "Instalar v${manifest.latestVersionName} descargada"
+                                    strings.fmt("instalar_descargada", manifest.latestVersionName)
                                 } else {
-                                    "Descargar e instalar v${manifest.latestVersionName}"
+                                    strings.fmt("descargar_instalar", manifest.latestVersionName)
                                 }
                             )
                         }
@@ -408,14 +473,14 @@ fun PerfilScreen(
                 }
 
                 Text(
-                    text = "Nota: Las nuevas clínicas, farmacias y teléfonos se actualizan al instante en línea sin reinstalar la app. Si hay una nueva función de código, puedes descargar e instalar el paquete desde aquí.",
+                    text = strings["ota_nota"],
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         }
 
-        // Ficha Médica de Emergencia (ICE) 100% local
+        // Ficha Médica de Emergencia (ICE)
         Surface(
             shape = RoundedCornerShape(18.dp),
             color = MaterialTheme.colorScheme.surface,
@@ -439,15 +504,18 @@ fun PerfilScreen(
                         Spacer(Modifier.width(10.dp))
                         Column {
                             Text(
-                                text = "Ficha Médica ICE ($perfilActivo)",
+                                text = strings.fmt("ficha_ice_perfil", strings.perfilNombre(perfilActivo)),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
                                 text = if (fichaIce.estaCompleta()) {
-                                    "Guardada localmente · Tipo ${fichaIce.tipoSangre.ifBlank { "sin definir" }}"
+                                    strings.fmt(
+                                        "ice_guardada_tipo",
+                                        fichaIce.tipoSangre.ifBlank { strings["ice_sin_definir"] }
+                                    )
                                 } else {
-                                    "Toca para guardar sangre, alergias y contacto ICE"
+                                    strings["ice_toca_guardar"]
                                 },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
@@ -467,7 +535,7 @@ fun PerfilScreen(
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Text(
-                            text = "Integrante de la familia",
+                            text = strings["integrante_familia"],
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -477,7 +545,7 @@ fun PerfilScreen(
                         ) {
                             perfilesFamiliares.forEach { fam ->
                                 PillFilterItem(
-                                    label = fam,
+                                    label = strings.perfilNombre(fam),
                                     selected = perfilActivo == fam,
                                     onClick = {
                                         userHealthPrefsManager.seleccionarPerfil(fam)
@@ -493,7 +561,7 @@ fun PerfilScreen(
                             OutlinedTextField(
                                 value = nuevoFamiliar,
                                 onValueChange = { nuevoFamiliar = it },
-                                label = { Text("Agregar familiar (ej. Hijo)") },
+                                label = { Text(strings["agregar_familiar_label"]) },
                                 singleLine = true,
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.weight(1f)
@@ -506,20 +574,20 @@ fun PerfilScreen(
                                 },
                                 shape = RoundedCornerShape(12.dp)
                             ) {
-                                Text("Agregar")
+                                Text(strings["btn_agregar"])
                             }
                         }
                         HorizontalDivider(thickness = 0.75.dp, color = extraColors.hairlineBorder)
                         OutlinedTextField(
                             value = nombreIce,
                             onValueChange = { nombreIce = it; fichaGuardadaOk = false },
-                            label = { Text("Nombre completo") },
+                            label = { Text(strings["ice_nombre"]) },
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
                         )
                         Text(
-                            text = "Tipo de sangre",
+                            text = strings["ice_tipo_sangre"],
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold
                         )
@@ -538,7 +606,7 @@ fun PerfilScreen(
                         OutlinedTextField(
                             value = alergiasIce,
                             onValueChange = { alergiasIce = it; fichaGuardadaOk = false },
-                            label = { Text("Alergias (ej. Penicilina, ninguna)") },
+                            label = { Text(strings["ice_alergias"]) },
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
@@ -546,7 +614,7 @@ fun PerfilScreen(
                         OutlinedTextField(
                             value = padecimientosIce,
                             onValueChange = { padecimientosIce = it; fichaGuardadaOk = false },
-                            label = { Text("Padecimientos / Medicación habitual") },
+                            label = { Text(strings["ice_padecimientos"]) },
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
@@ -554,7 +622,7 @@ fun PerfilScreen(
                         OutlinedTextField(
                             value = nssIce,
                             onValueChange = { nssIce = it; fichaGuardadaOk = false },
-                            label = { Text("NSS / CURP / Póliza") },
+                            label = { Text(strings["ice_nss"]) },
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
@@ -562,7 +630,7 @@ fun PerfilScreen(
                         OutlinedTextField(
                             value = contactoNombreIce,
                             onValueChange = { contactoNombreIce = it; fichaGuardadaOk = false },
-                            label = { Text("Nombre de contacto de emergencia") },
+                            label = { Text(strings["ice_contacto_nombre"]) },
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
@@ -570,7 +638,7 @@ fun PerfilScreen(
                         OutlinedTextField(
                             value = contactoTelIce,
                             onValueChange = { contactoTelIce = it; fichaGuardadaOk = false },
-                            label = { Text("Teléfono de emergencia") },
+                            label = { Text(strings["ice_contacto_tel"]) },
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
@@ -597,28 +665,28 @@ fun PerfilScreen(
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("Guardar ficha")
+                                Text(strings["btn_guardar_ficha"])
                             }
                             if (fichaIce.estaCompleta()) {
                                 OutlinedButton(
                                     onClick = {
                                         CentroActionsHelper.compartirTexto(
                                             context,
-                                            userHealthPrefsManager.generarTextoCompartibleIce(),
-                                            "Compartir Ficha Médica ICE"
+                                            userHealthPrefsManager.generarTextoCompartibleIce(strings),
+                                            strings["share_ice_chooser"]
                                         )
                                     },
                                     shape = RoundedCornerShape(12.dp)
                                 ) {
                                     Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(4.dp))
-                                    Text("Enviar")
+                                    Text(strings["btn_enviar"])
                                 }
                             }
                         }
                         if (fichaGuardadaOk) {
                             Text(
-                                text = "✓ Ficha guardada en tu dispositivo sin conexión",
+                                text = strings["ice_guardada_ok"],
                                 style = MaterialTheme.typography.labelSmall,
                                 color = extraColors.success,
                                 fontWeight = FontWeight.SemiBold
@@ -644,7 +712,7 @@ fun PerfilScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 modifier = Modifier.padding(16.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                     Icon(
                         imageVector = Icons.Rounded.Alarm,
                         contentDescription = null,
@@ -653,19 +721,20 @@ fun PerfilScreen(
                     Spacer(Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = "Medicinas y Alarmas",
+                            text = strings["medicinas_card_titulo"],
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "Gestiona horarios y recordatorios de tus medicinas",
+                            text = strings["medicinas_card_sub"],
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 }
+                Spacer(Modifier.width(8.dp))
                 Text(
-                    text = "Abrir",
+                    text = strings["btn_abrir"],
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
@@ -673,7 +742,7 @@ fun PerfilScreen(
             }
         }
 
-        // Mapa sin conexión (icono de nube solo en Perfil)
+        // Mapa sin conexión
         Surface(
             shape = RoundedCornerShape(18.dp),
             color = MaterialTheme.colorScheme.surface,
@@ -697,13 +766,13 @@ fun PerfilScreen(
                     Spacer(Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = if (mapaSoloOffline) "Mapa en modo sin conexión" else "Mapa en línea con caché local",
+                            text = if (mapaSoloOffline) strings["mapa_offline_on"] else strings["mapa_offline_off"],
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
-                        val mbTxt = String.format("%.1f MB", cacheMapaMb)
+                        val mbTxt = String.format(strings.locale, "%.1f", cacheMapaMb)
                         Text(
-                            text = "Calles guardadas en memoria: $mbTxt",
+                            text = strings.fmt("mapa_cache_mb", mbTxt),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -740,16 +809,12 @@ fun PerfilScreen(
                         Spacer(Modifier.width(12.dp))
                         Column {
                             Text(
-                                text = "¿Tienes animales o mascotas?",
+                                text = strings["mascotas_pregunta"],
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold
                             )
                             Text(
-                                text = if (tieneMascotas) {
-                                    "Sí · Cartilla y recordatorios veterinarios activos"
-                                } else {
-                                    "No · Ocultar tarjetas de mascotas en Inicio"
-                                },
+                                text = if (tieneMascotas) strings["mascotas_si_sub"] else strings["mascotas_no_sub"],
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -765,7 +830,7 @@ fun PerfilScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         HorizontalDivider(thickness = 0.75.dp, color = extraColors.hairlineBorder)
                         Text(
-                            text = "Cartilla rápida de mascotas (${mascotas.size})",
+                            text = strings.fmt("cartilla_mascotas", mascotas.size),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold
                         )
@@ -782,14 +847,14 @@ fun PerfilScreen(
                                 ) {
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = "${m.nombre} (${m.especie})",
+                                            text = "${m.nombre} (${strings.especieMascota(m.especie)})",
                                             style = MaterialTheme.typography.labelLarge,
                                             fontWeight = FontWeight.Bold
                                         )
                                         val info = listOfNotNull(
-                                            m.ultimaVacuna.takeIf { it.isNotBlank() }?.let { "Antirrábica: $it" },
-                                            m.ultimaDesparasitacion.takeIf { it.isNotBlank() }?.let { "Desparasit.: $it" }
-                                        ).joinToString(" · ").ifBlank { "Sin fechas registradas aún" }
+                                            m.ultimaVacuna.takeIf { it.isNotBlank() }?.let { strings.fmt("mascota_antirrabica", it) },
+                                            m.ultimaDesparasitacion.takeIf { it.isNotBlank() }?.let { strings.fmt("mascota_desparasit", it) }
+                                        ).joinToString(" · ").ifBlank { strings["mascota_sin_fechas"] }
                                         Text(
                                             text = info,
                                             style = MaterialTheme.typography.labelSmall,
@@ -797,11 +862,11 @@ fun PerfilScreen(
                                         )
                                     }
                                     TextButton(onClick = onOpenMedicinas) {
-                                        Text("Alarma Vet", style = MaterialTheme.typography.labelSmall)
+                                        Text(strings["btn_alarma_vet"], style = MaterialTheme.typography.labelSmall)
                                     }
                                     Icon(
                                         imageVector = Icons.Rounded.DeleteOutline,
-                                        contentDescription = "Eliminar mascota",
+                                        contentDescription = strings["cd_delete"],
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier
                                             .size(20.dp)
@@ -813,7 +878,7 @@ fun PerfilScreen(
                         OutlinedTextField(
                             value = nombreMascota,
                             onValueChange = { nombreMascota = it },
-                            label = { Text("Nombre de tu mascota (ej. Max)") },
+                            label = { Text(strings["mascota_nombre_label"]) },
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
@@ -821,7 +886,7 @@ fun PerfilScreen(
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             listOf("Perro", "Gato", "Otro").forEach { esp ->
                                 PillFilterItem(
-                                    label = esp,
+                                    label = strings.especieMascota(esp),
                                     selected = especieMascota == esp,
                                     onClick = { especieMascota = esp }
                                 )
@@ -831,7 +896,7 @@ fun PerfilScreen(
                             OutlinedTextField(
                                 value = vacunaMascota,
                                 onValueChange = { vacunaMascota = it },
-                                label = { Text("Última antirrábica") },
+                                label = { Text(strings["mascota_vacuna_label"]) },
                                 singleLine = true,
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.weight(1f)
@@ -839,7 +904,7 @@ fun PerfilScreen(
                             OutlinedTextField(
                                 value = desparasitacionMascota,
                                 onValueChange = { desparasitacionMascota = it },
-                                label = { Text("Desparasitación") },
+                                label = { Text(strings["mascota_desp_label"]) },
                                 singleLine = true,
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.weight(1f)
@@ -860,7 +925,7 @@ fun PerfilScreen(
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Text("Agregar mascota a cartilla")
+                            Text(strings["btn_agregar_mascota"])
                         }
                     }
                 }
@@ -891,12 +956,12 @@ fun PerfilScreen(
                     Spacer(Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = "Modo lectura fácil (Letra grande)",
+                            text = strings["letra_grande_label"],
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = if (largeTextMode) "Activado · Textos ampliados en toda la app" else "Aumenta el tamaño de letra para mejor lectura",
+                            text = if (largeTextMode) strings["letra_grande_on"] else strings["letra_grande_off"],
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -905,48 +970,6 @@ fun PerfilScreen(
                 Switch(
                     checked = largeTextMode,
                     onCheckedChange = { userHealthPrefsManager.toggleLargeTextMode() }
-                )
-            }
-        }
-
-        // Modo bilingüe (Español / English)
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(0.75.dp, extraColors.hairlineBorder),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clickable { userHealthPrefsManager.toggleIdioma() }
-                    .padding(16.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                    Icon(
-                        imageVector = Icons.Rounded.Language,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text(
-                            text = strings.idiomaLabel,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        Text(
-                            text = strings.idiomaSub,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
-                Switch(
-                    checked = idiomaCodigo == "en",
-                    onCheckedChange = { userHealthPrefsManager.toggleIdioma() }
                 )
             }
         }
@@ -966,7 +989,7 @@ fun PerfilScreen(
                     .clickable(onClick = onToggleTheme)
                     .padding(16.dp)
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
                     Icon(
                         imageVector = if (isDarkMode) Icons.Rounded.DarkMode else Icons.Rounded.LightMode,
                         contentDescription = null,
@@ -975,12 +998,12 @@ fun PerfilScreen(
                     Spacer(Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = if (isDarkMode) "Modo oscuro activado" else "Modo claro activado",
+                            text = if (isDarkMode) strings["modo_oscuro_label"] else strings["modo_claro_label"],
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold
                         )
                         Text(
-                            text = "Cambia la apariencia visual de toda la app",
+                            text = strings["tema_sub"],
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -1009,7 +1032,7 @@ fun PerfilScreen(
                         .clickable { mostrarConfigServidor = !mostrarConfigServidor }
                 ) {
                     Text(
-                        text = "Fuente de actualizaciones en línea",
+                        text = strings["fuente_ota_titulo"],
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.SemiBold
                     )
@@ -1028,7 +1051,7 @@ fun PerfilScreen(
                         OutlinedTextField(
                             value = urlEditable,
                             onValueChange = { urlEditable = it },
-                            label = { Text("URL JSON de actualizaciones") },
+                            label = { Text(strings["fuente_ota_label"]) },
                             singleLine = true,
                             shape = RoundedCornerShape(12.dp),
                             modifier = Modifier.fillMaxWidth()
@@ -1045,13 +1068,13 @@ fun PerfilScreen(
                                 shape = RoundedCornerShape(12.dp),
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("URL oficial")
+                                Text(strings["btn_url_oficial"])
                             }
                             TextButton(
                                 onClick = { updateManager.actualizarManifestUrl(urlEditable) },
                                 modifier = Modifier.weight(1f)
                             ) {
-                                Text("Guardar URL")
+                                Text(strings["btn_guardar_url"])
                             }
                         }
                     }

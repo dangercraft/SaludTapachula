@@ -2,6 +2,7 @@ package com.tapachula.salud
 
 import android.app.Application
 import com.tapachula.salud.data.alarms.MedicationAlarmManager
+import com.tapachula.salud.data.i18n.LanguagePackManager
 import com.tapachula.salud.data.local.UserHealthPrefsManager
 import com.tapachula.salud.data.repository.SaludTapachulaRepository
 import com.tapachula.salud.data.update.AppUpdateManager
@@ -11,6 +12,9 @@ import java.io.File
 class SaludTapachulaApp : Application() {
 
     lateinit var repository: SaludTapachulaRepository
+        private set
+
+    lateinit var languagePackManager: LanguagePackManager
         private set
 
     lateinit var updateManager: AppUpdateManager
@@ -35,9 +39,10 @@ class SaludTapachulaApp : Application() {
         }
 
         repository = SaludTapachulaRepository()
-        updateManager = AppUpdateManager(this, repository)
+        languagePackManager = LanguagePackManager(this, repository)
+        updateManager = AppUpdateManager(this, repository) { languagePackManager.currentStrings }
         userHealthPrefsManager = UserHealthPrefsManager(this)
-        medicationAlarmManager = MedicationAlarmManager(this).apply {
+        medicationAlarmManager = MedicationAlarmManager(this) { languagePackManager.currentStrings }.apply {
             reprogramarTodosActivos()
         }
     }

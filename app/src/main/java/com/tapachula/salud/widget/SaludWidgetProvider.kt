@@ -13,6 +13,7 @@ import com.tapachula.salud.MainActivity
 import com.tapachula.salud.R
 import com.tapachula.salud.SaludTapachulaApp
 import com.tapachula.salud.data.alarms.MedicationAlarmManager
+import com.tapachula.salud.presentation.theme.StringsEs
 
 class SaludWidgetProvider : AppWidgetProvider() {
 
@@ -30,8 +31,10 @@ class SaludWidgetProvider : AppWidgetProvider() {
         }
 
         private fun actualizarWidget(context: Context, appWidgetManager: AppWidgetManager, widgetId: Int) {
-            val alarmManager = (context.applicationContext as? SaludTapachulaApp)?.medicationAlarmManager
-                ?: MedicationAlarmManager(context.applicationContext)
+            val app = context.applicationContext as? SaludTapachulaApp
+            val strings = app?.languagePackManager?.currentStrings ?: StringsEs
+            val alarmManager = app?.medicationAlarmManager
+                ?: MedicationAlarmManager(context.applicationContext) { strings }
 
             val proxima = alarmManager.recordatorios.value
                 .filter { it.activo }
@@ -58,12 +61,13 @@ class SaludWidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
             views.setOnClickPendingIntent(R.id.widget_btn_911, sosPi)
+            views.setTextViewText(R.id.widget_btn_taken, strings["widget_btn_taken"])
 
             if (proxima != null) {
-                views.setTextViewText(R.id.widget_next_title, "Próxima: ${proxima.nombre}")
+                views.setTextViewText(R.id.widget_next_title, strings.fmt("widget_next", proxima.nombre))
                 views.setTextViewText(
                     R.id.widget_next_sub,
-                    "${proxima.dosis} · ${alarmManager.formatearProximoDisparo(proxima.siguienteDisparoMs)}"
+                    "${proxima.dosis} · ${alarmManager.formatearProximoDisparo(proxima.siguienteDisparoMs, strings)}"
                 )
                 views.setViewVisibility(R.id.widget_btn_taken, View.VISIBLE)
 
@@ -79,8 +83,8 @@ class SaludWidgetProvider : AppWidgetProvider() {
                 )
                 views.setOnClickPendingIntent(R.id.widget_btn_taken, takenPi)
             } else {
-                views.setTextViewText(R.id.widget_next_title, "Sin alarmas activas")
-                views.setTextViewText(R.id.widget_next_sub, "Toca para programar tus medicinas o citas")
+                views.setTextViewText(R.id.widget_next_title, strings["widget_no_alarms"])
+                views.setTextViewText(R.id.widget_next_sub, strings["widget_tap_config"])
                 views.setViewVisibility(R.id.widget_btn_taken, View.GONE)
             }
 

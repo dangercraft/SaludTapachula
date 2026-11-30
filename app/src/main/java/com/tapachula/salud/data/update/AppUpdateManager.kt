@@ -10,6 +10,8 @@ import com.tapachula.salud.BuildConfig
 import com.tapachula.salud.data.repository.SaludTapachulaRepository
 import com.tapachula.salud.domain.model.CentroSalud
 import com.tapachula.salud.domain.model.TipoCentro
+import com.tapachula.salud.presentation.theme.AppStrings
+import com.tapachula.salud.presentation.theme.StringsEs
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -61,13 +63,16 @@ data class UpdateUiState(
     val hasApkUpdate: Boolean = false,
     val hasCatalogUpdate: Boolean = false,
     val downloadedApkPath: String? = null,
-    val statusMessage: String = "Toca \"Buscar actualizaciones\" para comprobar mejoras y nuevos centros en línea.",
+    val statusKey: String = "ota_idle",
+    val statusArgs: List<String> = emptyList(),
+    val statusMessage: String = "",
     val errorMessage: String? = null
 )
 
 class AppUpdateManager(
     context: Context,
-    private val repository: SaludTapachulaRepository
+    private val repository: SaludTapachulaRepository,
+    private val stringsProvider: () -> AppStrings = { StringsEs }
 ) {
     companion object {
         const val DEFAULT_MANIFEST_URL = "https://textdb.dev/api/data/salud_tapachula_ota_v1"
@@ -132,7 +137,9 @@ class AppUpdateManager(
             it.copy(
                 manifestUrl = limpia,
                 errorMessage = null,
-                statusMessage = "Fuente en línea guardada."
+                statusKey = "ota_url_saved",
+                statusArgs = emptyList(),
+                statusMessage = ""
             )
         }
     }
@@ -158,7 +165,9 @@ class AppUpdateManager(
             it.copy(
                 isChecking = true,
                 errorMessage = null,
-                statusMessage = "Conectando al servidor de actualizaciones..."
+                statusKey = "ota_checking",
+                statusArgs = emptyList(),
+                statusMessage = ""
             )
         }
 
@@ -166,12 +175,12 @@ class AppUpdateManager(
             runCatching {
                 val rawJson = fetchTextWithRedirects(urlObjetivo)
                 if (rawJson.isBlank()) {
-                    throw IllegalStateException("El servidor respondió vacío; aún no hay un manifiesto publicado.")
+                    throw IllegalStateException(stringsProvider()["ota_empty_resp"])
                 }
                 val json = JSONObject(rawJson)
                 parseManifest(json)
             }.onSuccess { manifest ->
-                val ahora = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date())
+                val ahora = SimpleDateFormat("dd/MM/yyyy HH:mm", stringsProvider().locale).format(Date())
                 val revActual = _uiState.value.appliedCatalogRevision
                 val hayApkNueva = manifest.latestVersionCode > BuildConfig.VERSION_CODE &&
                         !manifest.apkUrl.isNullOrBlank()
@@ -197,15 +206,11 @@ class AppUpdateManager(
 
                 prefs.edit().putString(KEY_LAST_CHECK, ahora).apply()
 
-                val mensaje = when {
-                    hayApkNueva && hayCatalogoNuevo ->
-                        "Catálogo actualizado en línea (Rev. $nuevaRevAplicada) y nueva versión APK ${manifest.latestVersionName} lista para descargar."
-                    hayCatalogoNuevo ->
-                        "¡Catálogo actualizado en línea a Rev. $nuevaRevAplicada sin reinstalar el APK!"
-                    hayApkNueva ->
-                        "Nueva versión ${manifest.latestVersionName} disponible para descarga directa."
-                    else ->
-                        "Tu aplicación y tu catálogo (v${BuildConfig.VERSION_NAME} · Rev. $nuevaRevAplicada) están al día."
+                val (sKey, sArgs) = when {
+                    hayApkNueva && hayCatalogoNuevo -> "ota_upd_both" to listOf("$nuevaRevAplicada", manifest.latestVersionName)
+                    hayCatalogoNuevo -> "ota_upd_cat" to listOf("$nuevaRevAplicada")
+                    hayApkNueva -> "ota_upd_apk" to listOf(manifest.latestVersionName)
+                    else -> "ota_up_to_date" to listOf(BuildConfig.VERSION_NAME, "$nuevaRevAplicada")
                 }
 
                 _uiState.update {
@@ -218,7 +223,9 @@ class AppUpdateManager(
                         lastCheckAt = ahora,
                         hasApkUpdate = hayApkNueva,
                         hasCatalogUpdate = false,
-                        statusMessage = mensaje,
+                        statusKey = sKey,
+                        statusArgs = sArgs,
+                        statusMessage = "",
                         errorMessage = null
                     )
                 }
@@ -226,8 +233,10 @@ class AppUpdateManager(
                 _uiState.update {
                     it.copy(
                         isChecking = false,
-                        errorMessage = error.localizedMessage ?: "No se pudo consultar el servidor en línea.",
-                        statusMessage = "Sin conexión o respuesta inválida al buscar actualizaciones."
+                        errorMessage = error.localizedMessage ?: stringsProvider()["ota_err_conn"],
+                        statusKey = "ota_err_conn",
+                        statusArgs = emptyList(),
+                        statusMessage = ""
                     )
                 }
             }
@@ -244,7 +253,9 @@ class AppUpdateManager(
                 isDownloadingApk = true,
                 downloadProgress = 0,
                 errorMessage = null,
-                statusMessage = "Descargando Salud Tapachula v${manifest.latestVersionName}..."
+                statusKey = "ota_downloading",
+                statusArgs = listOf(manifest.latestVersionName),
+                statusMessage = ""
             )
         }
 
@@ -263,7 +274,9 @@ class AppUpdateManager(
                         isDownloadingApk = false,
                         downloadProgress = 100,
                         downloadedApkPath = apkFile.absolutePath,
-                        statusMessage = "Descarga completa. Abriendo instalador de Android...",
+                        statusKey = "ota_download_done",
+                        statusArgs = emptyList(),
+                        statusMessage = "",
                         errorMessage = null
                     )
                 }
@@ -272,8 +285,10 @@ class AppUpdateManager(
                 _uiState.update {
                     it.copy(
                         isDownloadingApk = false,
-                        errorMessage = error.localizedMessage ?: "Error al descargar el APK.",
-                        statusMessage = "La descarga del paquete falló."
+                        errorMessage = error.localizedMessage ?: stringsProvider()["ota_download_fail"],
+                        statusKey = "ota_download_fail",
+                        statusArgs = emptyList(),
+                        statusMessage = ""
                     )
                 }
             }
@@ -301,7 +316,9 @@ class AppUpdateManager(
             appContext.startActivity(permIntent)
             _uiState.update {
                 it.copy(
-                    statusMessage = "Habilita \"Permitir desde esta fuente\" y vuelve a tocar Instalar."
+                    statusKey = "ota_perm_install",
+                    statusArgs = emptyList(),
+                    statusMessage = ""
                 )
             }
             return

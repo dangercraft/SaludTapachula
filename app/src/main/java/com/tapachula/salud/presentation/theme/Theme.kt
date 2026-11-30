@@ -12,7 +12,9 @@ import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.core.view.WindowCompat
 
 @Immutable
@@ -82,7 +84,7 @@ private val DarkColorScheme = darkColorScheme(
 fun SaludTapachulaTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     largeText: Boolean = false,
-    languageCode: String = "es",
+    appStrings: AppStrings = StringsEs,
     content: @Composable () -> Unit
 ) {
     val colorScheme = if (darkTheme) DarkColorScheme else LightColorScheme
@@ -123,10 +125,11 @@ fun SaludTapachulaTheme(
         }
     }
 
-    val strings = if (languageCode == "en") StringsEn else StringsEs
+    val layoutDir = if (appStrings.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
     CompositionLocalProvider(
         LocalAppExtraColors provides extraColors,
-        LocalAppStrings provides strings
+        LocalAppStrings provides appStrings,
+        LocalLayoutDirection provides layoutDir
     ) {
         MaterialTheme(
             colorScheme = colorScheme,

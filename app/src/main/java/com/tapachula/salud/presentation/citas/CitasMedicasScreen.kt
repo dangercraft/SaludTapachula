@@ -44,6 +44,7 @@ import androidx.compose.ui.unit.dp
 import com.tapachula.salud.data.repository.SaludTapachulaRepository
 import com.tapachula.salud.domain.model.PortalCita
 import com.tapachula.salud.presentation.theme.LocalAppExtraColors
+import com.tapachula.salud.presentation.theme.LocalAppStrings
 
 @Composable
 fun CitasMedicasScreen(
@@ -53,6 +54,7 @@ fun CitasMedicasScreen(
 ) {
     val context = LocalContext.current
     val extraColors = LocalAppExtraColors.current
+    val strings = LocalAppStrings.current
     val portales = remember { repository.obtenerPortalesCitas() }
 
     fun abrirNavegador(url: String) {
@@ -100,7 +102,7 @@ fun CitasMedicasScreen(
                     Spacer(Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = "Solicitud de Citas Médicas",
+                            text = strings["citas_titulo"],
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -113,11 +115,11 @@ fun CitasMedicasScreen(
                         ) {
                             Icon(Icons.Rounded.AlarmAdd, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Programar recordatorio de cita o medicina", style = MaterialTheme.typography.labelSmall)
+                            Text(strings["citas_btn_recordatorio"], style = MaterialTheme.typography.labelSmall)
                         }
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "Portales oficiales verificados para agendar consultas en IMSS, IMSS-Bienestar, ISSSTE, ISSTECH y Jurisdicción Sanitaria VII en Tapachula.",
+                            text = strings["citas_intro"],
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -155,14 +157,14 @@ fun CitasMedicasScreen(
                     Spacer(Modifier.width(10.dp))
                     Column {
                         Text(
-                            text = "Atención en Primer Nivel y Alta Especialidad",
+                            text = strings["citas_info_titulo"],
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
-                            text = "En el Centro de Salud Urbano Tapachula la consulta general se solicita con Cartilla Nacional de Salud y CURP. Para citas de 3er nivel en HRAE \"Ciudad Salud\" se requiere hoja de referencia médica de un centro de salud u hospital de segundo nivel.",
+                            text = strings["citas_info_body"],
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
@@ -181,6 +183,7 @@ private fun TarjetaPortalCita(
     onLlamar: () -> Unit
 ) {
     val extraColors = LocalAppExtraColors.current
+    val strings = LocalAppStrings.current
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -194,7 +197,7 @@ private fun TarjetaPortalCita(
                 shape = RoundedCornerShape(999.dp)
             ) {
                 Text(
-                    text = portal.institucion,
+                    text = strings.tr(portal.institucion),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold,
@@ -205,7 +208,7 @@ private fun TarjetaPortalCita(
             Spacer(Modifier.height(8.dp))
 
             Text(
-                text = portal.titulo,
+                text = strings.tr(portal.titulo),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -214,7 +217,7 @@ private fun TarjetaPortalCita(
             Spacer(Modifier.height(4.dp))
 
             Text(
-                text = "Dirigido a: ${portal.tipoPoblacion}",
+                text = strings.fmt("citas_dirigido_a", strings.tr(portal.tipoPoblacion)),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.secondary,
                 fontWeight = FontWeight.SemiBold
@@ -223,7 +226,7 @@ private fun TarjetaPortalCita(
             Spacer(Modifier.height(8.dp))
 
             Text(
-                text = portal.instrucciones,
+                text = strings.tr(portal.instrucciones),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -231,7 +234,7 @@ private fun TarjetaPortalCita(
             Spacer(Modifier.height(12.dp))
 
             Text(
-                text = "Requisitos",
+                text = strings["citas_requisitos"],
                 style = MaterialTheme.typography.labelMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
@@ -250,7 +253,7 @@ private fun TarjetaPortalCita(
                     )
                     Spacer(Modifier.width(7.dp))
                     Text(
-                        text = req,
+                        text = strings.tr(req),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -273,7 +276,7 @@ private fun TarjetaPortalCita(
                 ) {
                     Icon(Icons.Rounded.OpenInBrowser, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text("Abrir portal oficial de citas", fontWeight = FontWeight.Bold)
+                    Text(strings["citas_abrir_portal"], fontWeight = FontWeight.Bold)
                 }
 
                 if (portal.urlRespaldo != null) {
@@ -286,7 +289,7 @@ private fun TarjetaPortalCita(
                     ) {
                         Icon(Icons.Rounded.Language, contentDescription = null, modifier = Modifier.size(17.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Portal institucional alternativo", fontWeight = FontWeight.SemiBold)
+                        Text(strings["citas_portal_alt"], fontWeight = FontWeight.SemiBold)
                     }
                 }
 
@@ -301,7 +304,7 @@ private fun TarjetaPortalCita(
                     ) {
                         Icon(Icons.Rounded.Phone, contentDescription = null, modifier = Modifier.size(17.dp))
                         Spacer(Modifier.width(8.dp))
-                        Text("Agendar por teléfono (${portal.telefonoCitas})", fontWeight = FontWeight.SemiBold)
+                        Text(strings.fmt("citas_agendar_tel", portal.telefonoCitas), fontWeight = FontWeight.SemiBold)
                     }
                 }
             }

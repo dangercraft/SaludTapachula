@@ -103,13 +103,12 @@ import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
-import java.util.Locale
 
-private enum class SubTabSalud(val etiqueta: String) {
-    ALARMAS("Alarmas"),
-    BITACORA("Bitácora"),
-    VITALES("Signos"),
-    RECETAS("Recetas")
+private enum class SubTabSalud {
+    ALARMAS,
+    BITACORA,
+    VITALES,
+    RECETAS
 }
 
 @Composable
@@ -171,7 +170,6 @@ fun MedicinasAlarmasScreen(
             .fillMaxSize()
             .padding(horizontal = 16.dp, vertical = 10.dp)
     ) {
-        // Barra superior contextual
         Row(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween,
@@ -190,7 +188,7 @@ fun MedicinasAlarmasScreen(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Volver",
+                            contentDescription = strings["cd_back"],
                             modifier = Modifier.size(18.dp),
                             tint = MaterialTheme.colorScheme.onSurface
                         )
@@ -199,12 +197,12 @@ fun MedicinasAlarmasScreen(
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text(
-                        text = strings.medicinasYAlarmas,
+                        text = strings["medicinas_y_alarmas"],
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Control familiar diario y resurtido",
+                        text = strings["med_subtitulo"],
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -226,9 +224,9 @@ fun MedicinasAlarmasScreen(
                 Spacer(Modifier.width(4.dp))
                 Text(
                     text = when (tabActiva) {
-                        SubTabSalud.VITALES -> "Registrar"
-                        SubTabSalud.RECETAS -> "Guardar"
-                        else -> "Alarma"
+                        SubTabSalud.VITALES -> strings["btn_registrar"]
+                        SubTabSalud.RECETAS -> strings["btn_guardar"]
+                        else -> strings["btn_alarma"]
                     },
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold
@@ -238,32 +236,31 @@ fun MedicinasAlarmasScreen(
 
         Spacer(Modifier.height(10.dp))
 
-        // Pestañas superiores
         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             item {
                 PillFilterItem(
-                    label = "Alarmas (${recordatorios.size})",
+                    label = strings.fmt("subtab_alarmas", recordatorios.size),
                     selected = tabActiva == SubTabSalud.ALARMAS,
                     onClick = { tabActiva = SubTabSalud.ALARMAS }
                 )
             }
             item {
                 PillFilterItem(
-                    label = "Bitácora (${historialTomas.size})",
+                    label = strings.fmt("subtab_bitacora", historialTomas.size),
                     selected = tabActiva == SubTabSalud.BITACORA,
                     onClick = { tabActiva = SubTabSalud.BITACORA }
                 )
             }
             item {
                 PillFilterItem(
-                    label = "Signos (${lecturasVitales.size})",
+                    label = strings.fmt("subtab_signos", lecturasVitales.size),
                     selected = tabActiva == SubTabSalud.VITALES,
                     onClick = { tabActiva = SubTabSalud.VITALES }
                 )
             }
             item {
                 PillFilterItem(
-                    label = "Recetas (${recetas.size})",
+                    label = strings.fmt("subtab_recetas", recetas.size),
                     selected = tabActiva == SubTabSalud.RECETAS,
                     onClick = { tabActiva = SubTabSalud.RECETAS }
                 )
@@ -274,18 +271,17 @@ fun MedicinasAlarmasScreen(
 
         when (tabActiva) {
             SubTabSalud.ALARMAS -> {
-                // Filtro por integrante familiar
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     item {
                         PillFilterItem(
-                            label = "Todos",
+                            label = strings["filter_todos"],
                             selected = perfilFiltro == null,
                             onClick = { perfilFiltro = null }
                         )
                     }
                     items(perfiles) { p ->
                         PillFilterItem(
-                            label = p,
+                            label = strings.perfilNombre(p),
                             selected = perfilFiltro == p,
                             onClick = { perfilFiltro = if (perfilFiltro == p) null else p }
                         )
@@ -327,9 +323,13 @@ fun MedicinasAlarmasScreen(
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
                                         text = if (siguiente != null) {
-                                            "Próxima (${siguiente.perfilPersona}): ${siguiente.nombre}"
+                                            strings.fmt(
+                                                "proxima_perfil",
+                                                strings.perfilNombre(siguiente.perfilPersona),
+                                                siguiente.nombre
+                                            )
                                         } else {
-                                            "Sin alarmas activas"
+                                            strings["sin_alarmas_activas"]
                                         },
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
@@ -338,9 +338,9 @@ fun MedicinasAlarmasScreen(
                                     Spacer(Modifier.height(2.dp))
                                     Text(
                                         text = if (siguiente != null) {
-                                            "${siguiente.dosis} · ${alarmManager.formatearProximoDisparo(siguiente.siguienteDisparoMs)}"
+                                            "${siguiente.dosis} · ${alarmManager.formatearProximoDisparo(siguiente.siguienteDisparoMs, strings)}"
                                         } else {
-                                            "Programa medicinas, contador de pastillas, citas o vacunas."
+                                            strings["sin_alarmas_desc"]
                                         },
                                         style = MaterialTheme.typography.bodySmall,
                                         color = Color.White.copy(alpha = 0.9f)
@@ -363,7 +363,7 @@ fun MedicinasAlarmasScreen(
                                     verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
                                     Text(
-                                        text = "Activa avisos exactos para que tus alarmas suenen a tiempo",
+                                        text = strings["permiso_alarmas_titulo"],
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.Bold
                                     )
@@ -373,7 +373,7 @@ fun MedicinasAlarmasScreen(
                                                 onClick = { notifLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
                                                 shape = RoundedCornerShape(12.dp)
                                             ) {
-                                                Text("Permitir notificaciones", style = MaterialTheme.typography.labelSmall)
+                                                Text(strings["btn_permitir_notif"], style = MaterialTheme.typography.labelSmall)
                                             }
                                         }
                                         if (!alarmManager.puedeProgramarAlarmasExactas() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -390,7 +390,7 @@ fun MedicinasAlarmasScreen(
                                                 },
                                                 shape = RoundedCornerShape(12.dp)
                                             ) {
-                                                Text("Alarmas exactas", style = MaterialTheme.typography.labelSmall)
+                                                Text(strings["btn_alarmas_exactas"], style = MaterialTheme.typography.labelSmall)
                                             }
                                         }
                                     }
@@ -419,12 +419,12 @@ fun MedicinasAlarmasScreen(
                                         modifier = Modifier.size(38.dp)
                                     )
                                     Text(
-                                        text = "Programa tu primer recordatorio",
+                                        text = strings["empty_alarmas_titulo"],
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold
                                     )
                                     Text(
-                                        text = "Elige integrante familiar, medicina, dosis, existencias en caja y horario en segundos.",
+                                        text = strings["empty_alarmas_desc"],
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
@@ -435,7 +435,7 @@ fun MedicinasAlarmasScreen(
                                     ) {
                                         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                                         Spacer(Modifier.width(6.dp))
-                                        Text("Crear alarma de medicina")
+                                        Text(strings["btn_crear_alarma"])
                                     }
                                 }
                             }
@@ -444,7 +444,7 @@ fun MedicinasAlarmasScreen(
                         items(recordatoriosFiltrados, key = { it.id }) { item ->
                             TarjetaAlarmaMedicamento(
                                 recordatorio = item,
-                                textoProximo = alarmManager.formatearProximoDisparo(item.siguienteDisparoMs),
+                                textoProximo = alarmManager.formatearProximoDisparo(item.siguienteDisparoMs, strings),
                                 onToggleActivo = { alarmManager.alternarActivo(item.id) },
                                 onMarcarTomado = { alarmManager.marcarComoTomado(item.id) },
                                 onEditar = { asegurarPermisoYAbrir(item) },
@@ -475,13 +475,13 @@ fun MedicinasAlarmasScreen(
                                     Icon(Icons.Rounded.History, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     Spacer(Modifier.width(8.dp))
                                     Text(
-                                        text = "Bitácora de tomas (últimos 30 días)",
+                                        text = strings["bitacora_titulo"],
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
                                 Text(
-                                    text = "Cada vez que marcas \"Ya la tomé\" desde la app, notificación o widget, se guarda aquí la fecha y hora exacta para tu médico.",
+                                    text = strings["bitacora_desc"],
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -491,8 +491,8 @@ fun MedicinasAlarmasScreen(
                                             onClick = {
                                                 CentroActionsHelper.compartirTexto(
                                                     context,
-                                                    alarmManager.generarTextoBitacora(),
-                                                    "Compartir bitácora médica"
+                                                    alarmManager.generarTextoBitacora(strings),
+                                                    strings["share_log_chooser"]
                                                 )
                                             },
                                             shape = RoundedCornerShape(12.dp),
@@ -500,13 +500,13 @@ fun MedicinasAlarmasScreen(
                                         ) {
                                             Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                                             Spacer(Modifier.width(6.dp))
-                                            Text("Enviar al médico", style = MaterialTheme.typography.labelMedium)
+                                            Text(strings["btn_enviar_medico"], style = MaterialTheme.typography.labelMedium)
                                         }
                                         OutlinedButton(
                                             onClick = { alarmManager.limpiarBitacora() },
                                             shape = RoundedCornerShape(12.dp)
                                         ) {
-                                            Text("Limpiar", style = MaterialTheme.typography.labelMedium)
+                                            Text(strings["btn_limpiar"], style = MaterialTheme.typography.labelMedium)
                                         }
                                     }
                                 }
@@ -523,7 +523,7 @@ fun MedicinasAlarmasScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = "Aún no hay tomas registradas en la bitácora.",
+                                    text = strings["bitacora_empty"],
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -557,13 +557,13 @@ fun MedicinasAlarmasScreen(
                                     Icon(Icons.Rounded.Favorite, contentDescription = null, tint = extraColors.danger)
                                     Spacer(Modifier.width(8.dp))
                                     Text(
-                                        text = strings.signosVitalesTitulo,
+                                        text = strings["signos_vitales_titulo"],
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
                                 Text(
-                                    text = "Lleva un control diario con semáforo visual (Normal, Precaución o Urgencias) para compartir con tu médico.",
+                                    text = strings["signos_desc"],
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -575,22 +575,22 @@ fun MedicinasAlarmasScreen(
                                     ) {
                                         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(Modifier.width(6.dp))
-                                        Text("Nueva lectura", style = MaterialTheme.typography.labelMedium)
+                                        Text(strings["btn_nueva_lectura"], style = MaterialTheme.typography.labelMedium)
                                     }
                                     if (lecturasVitales.isNotEmpty()) {
                                         OutlinedButton(
                                             onClick = {
                                                 CentroActionsHelper.compartirTexto(
                                                     context,
-                                                    userHealthPrefsManager.generarTextoVitales(),
-                                                    "Compartir signos vitales"
+                                                    userHealthPrefsManager.generarTextoVitales(strings),
+                                                    strings["share_vitals_chooser"]
                                                 )
                                             },
                                             shape = RoundedCornerShape(12.dp)
                                         ) {
                                             Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                                             Spacer(Modifier.width(4.dp))
-                                            Text("Enviar", style = MaterialTheme.typography.labelMedium)
+                                            Text(strings["btn_enviar"], style = MaterialTheme.typography.labelMedium)
                                         }
                                     }
                                 }
@@ -629,13 +629,13 @@ fun MedicinasAlarmasScreen(
                                     Icon(Icons.Rounded.ReceiptLong, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                                     Spacer(Modifier.width(8.dp))
                                     Text(
-                                        text = "Recetas Médicas y Carnet",
+                                        text = strings["recetas_titulo"],
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold
                                     )
                                 }
                                 Text(
-                                    text = "Guarda fotos de tus recetas o carnet de citas de forma privada dentro del teléfono para mostrarlas en la farmacia o clínica sin internet.",
+                                    text = strings["recetas_desc"],
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -646,7 +646,7 @@ fun MedicinasAlarmasScreen(
                                 ) {
                                     Icon(Icons.Rounded.CameraAlt, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text("Agregar foto de receta o carnet")
+                                    Text(strings["btn_agregar_receta"])
                                 }
                             }
                         }
@@ -733,7 +733,7 @@ fun MedicinasAlarmasScreen(
                 }
             },
             confirmButton = {
-                TextButton(onClick = { recetaPreview = null }) { Text("Cerrar") }
+                TextButton(onClick = { recetaPreview = null }) { Text(strings["btn_cerrar"]) }
             }
         )
     }
@@ -746,12 +746,13 @@ private fun TarjetaSignoVital(
     onEliminar: () -> Unit
 ) {
     val extraColors = LocalAppExtraColors.current
+    val strings = LocalAppStrings.current
     val colorSem = when (semaforo) {
         SemaforoVital.NORMAL -> extraColors.success
         SemaforoVital.PRECAUCION -> extraColors.warning
         SemaforoVital.URGENCIA -> extraColors.danger
     }
-    val fmt = remember { SimpleDateFormat("dd/MM/yyyy · HH:mm", Locale.getDefault()) }
+    val fmt = remember(strings.languageCode) { SimpleDateFormat("dd/MM/yyyy · HH:mm", strings.locale) }
     val valorTxt = if (lectura.tipo == TipoSignoVital.PRESION && lectura.valorSecundario != null) {
         "${lectura.valorPrincipal.toInt()}/${lectura.valorSecundario.toInt()} ${lectura.tipo.unidad}"
     } else {
@@ -775,7 +776,7 @@ private fun TarjetaSignoVital(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        text = "${lectura.tipo.etiqueta}: $valorTxt",
+                        text = "${strings.tipoSignoVital(lectura.tipo)}: $valorTxt",
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -784,7 +785,7 @@ private fun TarjetaSignoVital(
                         color = colorSem.copy(alpha = 0.14f)
                     ) {
                         Text(
-                            text = semaforo.etiqueta,
+                            text = strings.semaforoVital(semaforo),
                             style = MaterialTheme.typography.labelSmall,
                             color = colorSem,
                             fontWeight = FontWeight.Bold,
@@ -793,14 +794,14 @@ private fun TarjetaSignoVital(
                     }
                 }
                 Text(
-                    text = "${fmt.format(Date(lectura.timestampMs))} · ${lectura.perfil}" +
+                    text = "${fmt.format(Date(lectura.timestampMs))} · ${strings.perfilNombre(lectura.perfil)}" +
                             if (lectura.contexto.isNotBlank()) " · ${lectura.contexto}" else "",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
             IconButton(onClick = onEliminar) {
-                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Eliminar lectura")
+                Icon(Icons.Rounded.DeleteOutline, contentDescription = strings["cd_delete"])
             }
         }
     }
@@ -813,10 +814,11 @@ private fun TarjetaRecetaGuardada(
     onEliminar: () -> Unit
 ) {
     val extraColors = LocalAppExtraColors.current
+    val strings = LocalAppStrings.current
     val bmp = remember(receta.rutaArchivo) {
         runCatching { BitmapFactory.decodeFile(receta.rutaArchivo)?.asImageBitmap() }.getOrNull()
     }
-    val fmt = remember { SimpleDateFormat("dd/MM/yyyy", Locale.getDefault()) }
+    val fmt = remember(strings.languageCode) { SimpleDateFormat("dd/MM/yyyy", strings.locale) }
 
     Surface(
         shape = RoundedCornerShape(18.dp),
@@ -864,7 +866,7 @@ private fun TarjetaRecetaGuardada(
                 }
             }
             IconButton(onClick = onEliminar) {
-                Icon(Icons.Rounded.DeleteOutline, contentDescription = "Eliminar receta")
+                Icon(Icons.Rounded.DeleteOutline, contentDescription = strings["cd_delete"])
             }
         }
     }
@@ -873,8 +875,9 @@ private fun TarjetaRecetaGuardada(
 @Composable
 private fun TarjetaRegistroBitacora(registro: RegistroToma) {
     val extraColors = LocalAppExtraColors.current
-    val fechaFmt = remember(registro.timestampMs) {
-        SimpleDateFormat("EEE dd/MM/yyyy · HH:mm", Locale("es", "MX")).format(Date(registro.timestampMs))
+    val strings = LocalAppStrings.current
+    val fechaFmt = remember(registro.timestampMs, strings.languageCode) {
+        SimpleDateFormat("EEE dd/MM/yyyy · HH:mm", strings.locale).format(Date(registro.timestampMs))
     }
     Surface(
         shape = RoundedCornerShape(16.dp),
@@ -908,7 +911,7 @@ private fun TarjetaRegistroBitacora(registro: RegistroToma) {
                     fontWeight = FontWeight.Bold
                 )
                 Text(
-                    text = "$fechaFmt · ${registro.perfilPersona} · ${registro.tipo.etiqueta}",
+                    text = "$fechaFmt · ${strings.perfilNombre(registro.perfilPersona)} · ${strings.tipoRecordatorio(registro.tipo)}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -927,6 +930,7 @@ private fun TarjetaAlarmaMedicamento(
     onEliminar: () -> Unit
 ) {
     val extraColors = LocalAppExtraColors.current
+    val strings = LocalAppStrings.current
     val esCita = recordatorio.tipo == TipoRecordatorio.CITA
     val esMascota = recordatorio.tipo == TipoRecordatorio.MASCOTA
     val colorTipo = when (recordatorio.tipo) {
@@ -971,16 +975,11 @@ private fun TarjetaAlarmaMedicamento(
                     Spacer(Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = "${recordatorio.nombre} · ${recordatorio.perfilPersona}",
+                            text = "${recordatorio.nombre} · ${strings.perfilNombre(recordatorio.perfilPersona)}",
                             style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold
                         )
-                        val freqTexto = when (recordatorio.cadaHoras) {
-                            0 -> "Recordatorio único"
-                            720 -> "Cada 30 días"
-                            4320 -> "Cada 6 meses"
-                            else -> "Cada ${recordatorio.cadaHoras} h"
-                        }
+                        val freqTexto = strings.frecuencia(recordatorio.cadaHoras)
                         Text(
                             text = "${recordatorio.dosis} · $freqTexto",
                             style = MaterialTheme.typography.bodySmall,
@@ -999,7 +998,6 @@ private fun TarjetaAlarmaMedicamento(
                 )
             }
 
-            // Contador de existencias / aviso de resurtido
             recordatorio.pastillasRestantes?.let { stock ->
                 val esBajo = stock <= recordatorio.avisoResurtidoUmbral
                 Surface(
@@ -1021,9 +1019,9 @@ private fun TarjetaAlarmaMedicamento(
                         }
                         Text(
                             text = if (esBajo) {
-                                "¡Resurtir pronto! Quedan $stock dosis en caja"
+                                strings.fmt("stock_bajo", stock)
                             } else {
-                                "Quedan $stock dosis en caja"
+                                strings.fmt("stock_normal", stock)
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = if (esBajo) extraColors.warning else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1054,7 +1052,7 @@ private fun TarjetaAlarmaMedicamento(
                         )
                         Spacer(Modifier.width(5.dp))
                         Text(
-                            text = if (recordatorio.activo) "Próxima: $textoProximo" else "Pausada",
+                            text = if (recordatorio.activo) strings.fmt("alarma_proxima", textoProximo) else strings["alarma_pausada"],
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurface
@@ -1076,7 +1074,7 @@ private fun TarjetaAlarmaMedicamento(
                             Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(15.dp))
                             Spacer(Modifier.width(4.dp))
                             Text(
-                                if (esCita) "Asistí" else "Ya la tomé",
+                                if (esCita) strings["btn_asisti"] else strings["btn_ya_tome"],
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold
                             )
@@ -1085,7 +1083,7 @@ private fun TarjetaAlarmaMedicamento(
                     IconButton(onClick = onEliminar) {
                         Icon(
                             Icons.Rounded.DeleteOutline,
-                            contentDescription = "Eliminar",
+                            contentDescription = strings["cd_delete"],
                             tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
@@ -1105,31 +1103,47 @@ private fun DialogoProgramarMedicamento(
     onDismiss: () -> Unit,
     onGuardar: (String, String, String, TipoRecordatorio, Int, Int, Int, String, Int?) -> Unit
 ) {
+    val strings = LocalAppStrings.current
     val ahora = remember { Calendar.getInstance() }
+    val defaultTab = strings["dosis_default_tableta"]
     var tipo by remember { mutableStateOf(inicial?.tipo ?: TipoRecordatorio.MEDICAMENTO) }
     var perfilPersona by remember { mutableStateOf(inicial?.perfilPersona ?: perfilPorDefecto) }
     var nombre by remember { mutableStateOf(inicial?.nombre ?: "") }
-    var dosis by remember { mutableStateOf(inicial?.dosis ?: "1 tableta") }
+    var dosis by remember { mutableStateOf(inicial?.dosis ?: defaultTab) }
     var notas by remember { mutableStateOf(inicial?.notas ?: "") }
     var stockTexto by remember { mutableStateOf(inicial?.pastillasRestantes?.toString() ?: "") }
     var cadaHoras by remember { mutableIntStateOf(inicial?.cadaHoras ?: 8) }
     var hora by remember { mutableIntStateOf(inicial?.hora ?: ahora.get(Calendar.HOUR_OF_DAY)) }
     var minuto by remember { mutableIntStateOf(inicial?.minuto ?: ((ahora.get(Calendar.MINUTE) / 5) * 5)) }
 
-    val medicinasComunes = listOf("Paracetamol", "Losartán", "Metformina", "Omeprazol", "Ibuprofeno", "Antibiótico", "Insulina")
-    val mascotaComunes = listOf("Antirrábica", "Desparasitación", "Quíntuple", "Revisión Vet")
-    val dosisComunes = listOf("1 tableta", "½ tableta", "1 cápsula", "5 ml", "10 ml", "10 UI")
+    val medicinasComunes = listOf(
+        strings["med_chip_1"], strings["med_chip_2"], strings["med_chip_3"],
+        strings["med_chip_4"], strings["med_chip_5"], strings["med_chip_6"], strings["med_chip_7"]
+    )
+    val mascotaComunes = listOf(
+        strings["pet_chip_1"], strings["pet_chip_2"], strings["pet_chip_3"], strings["pet_chip_4"]
+    )
+    val dosisComunes = listOf(
+        strings["dose_chip_1"], strings["dose_chip_2"], strings["dose_chip_3"],
+        strings["dose_chip_4"], strings["dose_chip_5"], strings["dose_chip_6"]
+    )
     val frecuencias = if (tipo == TipoRecordatorio.MASCOTA) {
-        listOf(720 to "Cada 30 días", 4320 to "Cada 6 meses", 0 to "Una sola vez")
+        listOf(720 to strings["freq_30d"], 4320 to strings["freq_6m"], 0 to strings["freq_una_vez"])
     } else {
-        listOf(6 to "Cada 6 h", 8 to "Cada 8 h", 12 to "Cada 12 h", 24 to "Diario (24 h)", 0 to "Una sola vez")
+        listOf(
+            6 to strings.fmt("freq_horas", 6),
+            8 to strings.fmt("freq_horas", 8),
+            12 to strings.fmt("freq_horas", 12),
+            24 to strings["freq_diario"],
+            0 to strings["freq_una_vez"]
+        )
     }
 
     AlertDialog(
         onDismissRequest = onDismiss,
         title = {
             Text(
-                text = if (inicial == null) "Programar recordatorio" else "Editar recordatorio",
+                text = if (inicial == null) strings["dlg_prog_nuevo"] else strings["dlg_prog_editar"],
                 fontWeight = FontWeight.Bold
             )
         },
@@ -1140,14 +1154,14 @@ private fun DialogoProgramarMedicamento(
                     .verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Text("¿Para quién es?", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Text(strings["dlg_para_quien"], style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     perfiles.forEach { p ->
                         PillFilterItem(
-                            label = p,
+                            label = strings.perfilNombre(p),
                             selected = perfilPersona == p,
                             onClick = { perfilPersona = p }
                         )
@@ -1159,27 +1173,27 @@ private fun DialogoProgramarMedicamento(
                     verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     PillFilterItem(
-                        label = "Medicamento",
+                        label = strings["rec_medicamento"],
                         selected = tipo == TipoRecordatorio.MEDICAMENTO,
                         onClick = { tipo = TipoRecordatorio.MEDICAMENTO }
                     )
                     PillFilterItem(
-                        label = "Cita médica",
+                        label = strings["rec_cita"],
                         selected = tipo == TipoRecordatorio.CITA,
                         onClick = {
                             tipo = TipoRecordatorio.CITA
                             cadaHoras = 0
-                            if (dosis == "1 tableta") dosis = "Consulta médica"
+                            if (dosis == defaultTab) dosis = strings["dosis_default_cita"]
                         }
                     )
                     if (tieneMascotas || inicial?.tipo == TipoRecordatorio.MASCOTA) {
                         PillFilterItem(
-                            label = "Mascota / Vet",
+                            label = strings["rec_mascota"],
                             selected = tipo == TipoRecordatorio.MASCOTA,
                             onClick = {
                                 tipo = TipoRecordatorio.MASCOTA
                                 cadaHoras = 4320
-                                if (dosis == "1 tableta") dosis = "Vacuna / Dosis"
+                                if (dosis == defaultTab) dosis = strings["dosis_default_mascota"]
                             }
                         )
                     }
@@ -1191,9 +1205,9 @@ private fun DialogoProgramarMedicamento(
                     label = {
                         Text(
                             when (tipo) {
-                                TipoRecordatorio.CITA -> "Lugar o especialidad"
-                                TipoRecordatorio.MASCOTA -> "Cuidado o vacuna de tu mascota"
-                                TipoRecordatorio.MEDICAMENTO -> "Nombre del medicamento"
+                                TipoRecordatorio.CITA -> strings["dlg_nombre_cita"]
+                                TipoRecordatorio.MASCOTA -> strings["dlg_nombre_mascota"]
+                                TipoRecordatorio.MEDICAMENTO -> strings["dlg_nombre_med"]
                             }
                         )
                     },
@@ -1221,7 +1235,7 @@ private fun DialogoProgramarMedicamento(
                 OutlinedTextField(
                     value = dosis,
                     onValueChange = { dosis = it },
-                    label = { Text(if (tipo == TipoRecordatorio.CITA) "Detalle / Consultorio" else "Dosis") },
+                    label = { Text(if (tipo == TipoRecordatorio.CITA) strings["dlg_detalle_cita"] else strings["dlg_dosis"]) },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -1243,8 +1257,8 @@ private fun DialogoProgramarMedicamento(
                     OutlinedTextField(
                         value = stockTexto,
                         onValueChange = { stockTexto = it.filter { ch -> ch.isDigit() } },
-                        label = { Text("Pastillas/dosis en caja (aviso resurtido)") },
-                        placeholder = { Text("Opcional, ej. 20") },
+                        label = { Text(strings["dlg_stock_label"]) },
+                        placeholder = { Text(strings["dlg_stock_placeholder"]) },
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                         singleLine = true,
                         shape = RoundedCornerShape(12.dp),
@@ -1252,7 +1266,7 @@ private fun DialogoProgramarMedicamento(
                     )
                 }
 
-                Text("Frecuencia", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Text(strings["dlg_frecuencia"], style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                     verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -1266,7 +1280,7 @@ private fun DialogoProgramarMedicamento(
                     }
                 }
 
-                Text("Hora de inicio", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                Text(strings["dlg_hora_inicio"], style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 Surface(
                     shape = RoundedCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
@@ -1302,7 +1316,7 @@ private fun DialogoProgramarMedicamento(
                 OutlinedTextField(
                     value = notas,
                     onValueChange = { notas = it },
-                    label = { Text("Nota opcional (ej. Después de comer)") },
+                    label = { Text(strings["dlg_nota_opcional"]) },
                     singleLine = true,
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
@@ -1314,9 +1328,9 @@ private fun DialogoProgramarMedicamento(
                 onClick = {
                     val finalName = nombre.trim().ifBlank {
                         when (tipo) {
-                            TipoRecordatorio.CITA -> "Cita médica"
-                            TipoRecordatorio.MASCOTA -> "Cuidado mascota"
-                            TipoRecordatorio.MEDICAMENTO -> "Medicamento"
+                            TipoRecordatorio.CITA -> strings["rec_cita"]
+                            TipoRecordatorio.MASCOTA -> strings["rec_mascota"]
+                            TipoRecordatorio.MEDICAMENTO -> strings["rec_medicamento"]
                         }
                     }
                     onGuardar(
@@ -1332,11 +1346,11 @@ private fun DialogoProgramarMedicamento(
                     )
                 }
             ) {
-                Text("Guardar alarma")
+                Text(strings["btn_guardar_alarma"])
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar") }
+            TextButton(onClick = onDismiss) { Text(strings["btn_cancelar"]) }
         }
     )
 }
@@ -1347,6 +1361,7 @@ private fun DialogoRegistrarSignoVital(
     onDismiss: () -> Unit,
     onGuardar: (TipoSignoVital, Double, Double?, String) -> Unit
 ) {
+    val strings = LocalAppStrings.current
     var tipo by remember { mutableStateOf(TipoSignoVital.PRESION) }
     var valor1 by remember { mutableStateOf("") }
     var valor2 by remember { mutableStateOf("") }
@@ -1354,13 +1369,13 @@ private fun DialogoRegistrarSignoVital(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Registrar signo vital", fontWeight = FontWeight.Bold) },
+        title = { Text(strings["dlg_vital_titulo"], fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     TipoSignoVital.values().forEach { t ->
                         PillFilterItem(
-                            label = t.etiqueta,
+                            label = strings.tipoSignoVital(t),
                             selected = tipo == t,
                             onClick = {
                                 tipo = t
@@ -1377,7 +1392,7 @@ private fun DialogoRegistrarSignoVital(
                             OutlinedTextField(
                                 value = valor1,
                                 onValueChange = { valor1 = it.filter { c -> c.isDigit() } },
-                                label = { Text("Sistólica (120)") },
+                                label = { Text(strings["dlg_sistolica"]) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 singleLine = true,
                                 modifier = Modifier.weight(1f)
@@ -1385,7 +1400,7 @@ private fun DialogoRegistrarSignoVital(
                             OutlinedTextField(
                                 value = valor2,
                                 onValueChange = { valor2 = it.filter { c -> c.isDigit() } },
-                                label = { Text("Diastólica (80)") },
+                                label = { Text(strings["dlg_diastolica"]) },
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                                 singleLine = true,
                                 modifier = Modifier.weight(1f)
@@ -1396,7 +1411,7 @@ private fun DialogoRegistrarSignoVital(
                         OutlinedTextField(
                             value = valor1,
                             onValueChange = { valor1 = it.filter { c -> c.isDigit() || c == '.' } },
-                            label = { Text("Glucosa mg/dL (ej. 98)") },
+                            label = { Text(strings["dlg_glucosa"]) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
@@ -1406,7 +1421,7 @@ private fun DialogoRegistrarSignoVital(
                         OutlinedTextField(
                             value = valor1,
                             onValueChange = { valor1 = it.filter { c -> c.isDigit() || c == '.' } },
-                            label = { Text("Temperatura °C (ej. 36.6)") },
+                            label = { Text(strings["dlg_temperatura"]) },
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth()
@@ -1417,7 +1432,7 @@ private fun DialogoRegistrarSignoVital(
                 OutlinedTextField(
                     value = contexto,
                     onValueChange = { contexto = it },
-                    label = { Text("Momento (ej. En ayunas / Con malestar)") },
+                    label = { Text(strings["dlg_momento"]) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1431,11 +1446,11 @@ private fun DialogoRegistrarSignoVital(
                     onGuardar(tipo, v1, v2, contexto)
                 }
             ) {
-                Text("Guardar")
+                Text(strings["btn_guardar"])
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar") }
+            TextButton(onClick = onDismiss) { Text(strings["btn_cancelar"]) }
         }
     )
 }
@@ -1446,6 +1461,7 @@ private fun DialogoAgregarReceta(
     onDismiss: () -> Unit
 ) {
     val context = LocalContext.current
+    val strings = LocalAppStrings.current
     var titulo by remember { mutableStateOf("") }
     var notas by remember { mutableStateOf("") }
     var fotoTemporal by remember { mutableStateOf<File?>(null) }
@@ -1471,20 +1487,20 @@ private fun DialogoAgregarReceta(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Guardar receta o carnet", fontWeight = FontWeight.Bold) },
+        title = { Text(strings["dlg_receta_titulo"], fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedTextField(
                     value = titulo,
                     onValueChange = { titulo = it },
-                    label = { Text("Título (ej. Receta IMSS Noviembre)") },
+                    label = { Text(strings["dlg_receta_nombre"]) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
                 OutlinedTextField(
                     value = notas,
                     onValueChange = { notas = it },
-                    label = { Text("Notas opcionales (ej. Clínica UMF 11)") },
+                    label = { Text(strings["dlg_receta_notas"]) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -1506,7 +1522,7 @@ private fun DialogoAgregarReceta(
                     ) {
                         Icon(Icons.Rounded.CameraAlt, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Cámara", style = MaterialTheme.typography.labelMedium)
+                        Text(strings["btn_camara"], style = MaterialTheme.typography.labelMedium)
                     }
                     OutlinedButton(
                         onClick = { galleryLauncher.launch("image/*") },
@@ -1515,13 +1531,13 @@ private fun DialogoAgregarReceta(
                     ) {
                         Icon(Icons.Rounded.PhotoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
-                        Text("Galería", style = MaterialTheme.typography.labelMedium)
+                        Text(strings["btn_galeria"], style = MaterialTheme.typography.labelMedium)
                     }
                 }
             }
         },
         confirmButton = {
-            TextButton(onClick = onDismiss) { Text("Cerrar") }
+            TextButton(onClick = onDismiss) { Text(strings["btn_cerrar"]) }
         }
     )
 }

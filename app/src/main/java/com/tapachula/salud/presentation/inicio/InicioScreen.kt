@@ -4,7 +4,6 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,7 +18,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -51,7 +49,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -100,13 +97,13 @@ fun InicioScreen(
         ActivityResultContracts.RequestMultiplePermissions()
     ) {
         val ubicacion = CentroActionsHelper.obtenerUltimaUbicacion(context)
-        sosShareLauncher.launch(CentroActionsHelper.crearIntentAlertaSos(fichaIce, ubicacion))
+        sosShareLauncher.launch(CentroActionsHelper.crearIntentAlertaSos(fichaIce, ubicacion, strings))
     }
 
     fun enviarSos() {
         if (CentroActionsHelper.tienePermisoUbicacion(context)) {
             val ubicacion = CentroActionsHelper.obtenerUltimaUbicacion(context)
-            sosShareLauncher.launch(CentroActionsHelper.crearIntentAlertaSos(fichaIce, ubicacion))
+            sosShareLauncher.launch(CentroActionsHelper.crearIntentAlertaSos(fichaIce, ubicacion, strings))
         } else {
             sosLocationLauncher.launch(
                 arrayOf(
@@ -171,13 +168,13 @@ fun InicioScreen(
                         Spacer(Modifier.width(10.dp))
                         Column {
                             Text(
-                                text = strings.auxilioRapidoTitulo,
+                                text = strings["auxilio_rapido_titulo"],
                                 style = MaterialTheme.typography.titleMedium,
                                 color = extraColors.danger,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
-                                text = strings.auxilioRapidoSub,
+                                text = strings["auxilio_rapido_sub"],
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -227,10 +224,11 @@ fun InicioScreen(
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            "Cruz Roja",
+                            strings["btn_cruz_roja"],
                             fontWeight = FontWeight.SemiBold,
                             style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
 
@@ -255,10 +253,11 @@ fun InicioScreen(
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            "Prot. Civil",
+                            strings["btn_prot_civil"],
                             fontWeight = FontWeight.SemiBold,
                             style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -278,9 +277,11 @@ fun InicioScreen(
                     Icon(Icons.Rounded.MyLocation, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        strings.botonSosGpsIce,
+                        strings["boton_sos_gps_ice"],
                         style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
@@ -288,7 +289,7 @@ fun InicioScreen(
 
         // CUADRÍCULA 2x2 CON MICRO-MÉTRICAS REALES
         Text(
-            text = strings.serviciosPrincipales,
+            text = strings["servicios_principales"],
             style = MaterialTheme.typography.titleMedium,
             color = MaterialTheme.colorScheme.onBackground,
             fontWeight = FontWeight.Bold
@@ -299,16 +300,16 @@ fun InicioScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             DashboardQuickTile(
-                titulo = "Centros",
-                metrica = "$totalCentros unidades",
+                titulo = strings["tile_centros"],
+                metrica = strings.fmt("metric_unidades", totalCentros),
                 icono = Icons.Rounded.LocalHospital,
                 acento = MaterialTheme.colorScheme.primary,
                 modifier = Modifier.weight(1f),
                 onClick = { onNavigateTo(Screen.Centros.route) }
             )
             DashboardQuickTile(
-                titulo = "Citas Médicas",
-                metrica = "$totalPortales portales",
+                titulo = strings["tile_citas"],
+                metrica = strings.fmt("metric_portales", totalPortales),
                 icono = Icons.Rounded.CalendarMonth,
                 acento = MaterialTheme.colorScheme.secondary,
                 modifier = Modifier.weight(1f),
@@ -321,16 +322,16 @@ fun InicioScreen(
             horizontalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             DashboardQuickTile(
-                titulo = "Mapa",
-                metrica = "GPS en vivo",
+                titulo = strings["tile_mapa"],
+                metrica = strings["metric_gps_vivo"],
                 icono = Icons.Rounded.Map,
                 acento = Color(0xFF0D9488L),
                 modifier = Modifier.weight(1f),
                 onClick = { onNavigateTo(Screen.Mapa.route) }
             )
             DashboardQuickTile(
-                titulo = "Prevención",
-                metrica = "$totalGuias guías",
+                titulo = strings["tile_prevencion"],
+                metrica = strings.fmt("metric_guias", totalGuias),
                 icono = Icons.Rounded.Healing,
                 acento = extraColors.warning,
                 modifier = Modifier.weight(1f),
@@ -372,15 +373,19 @@ fun InicioScreen(
                     Spacer(Modifier.width(12.dp))
                     Column {
                         Text(
-                            text = strings.medicinasYAlarmas,
+                            text = strings["medicinas_y_alarmas"],
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = if (proximaAlarma != null) {
-                                "Próxima: ${proximaAlarma.nombre} · ${alarmManager.formatearProximoDisparo(proximaAlarma.siguienteDisparoMs)}"
+                                strings.fmt(
+                                    "proxima_alarma",
+                                    proximaAlarma.nombre,
+                                    alarmManager.formatearProximoDisparo(proximaAlarma.siguienteDisparoMs, strings)
+                                )
                             } else {
-                                "Programa tomas cada 6, 8, 12 o 24 h"
+                                strings["programar_tomas_hint"]
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -389,12 +394,17 @@ fun InicioScreen(
                         )
                     }
                 }
+                Spacer(Modifier.width(8.dp))
                 Surface(
                     shape = RoundedCornerShape(999.dp),
                     color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
                 ) {
                     Text(
-                        text = if (alarmasActivas.isNotEmpty()) "${alarmasActivas.size} activas" else "Configurar",
+                        text = if (alarmasActivas.isNotEmpty()) {
+                            strings.fmt("alarmas_activas_count", alarmasActivas.size)
+                        } else {
+                            strings["btn_configurar"]
+                        },
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold,
@@ -425,7 +435,7 @@ fun InicioScreen(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "Avisos y Campañas en Tapachula",
+                            text = strings["avisos_campanas_titulo"],
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.secondary
@@ -434,13 +444,13 @@ fun InicioScreen(
                     updateState.activeAvisos.forEach { aviso ->
                         Column {
                             Text(
-                                text = "• ${aviso.titulo} (${aviso.vigencia})",
+                                text = "• ${strings.tr(aviso.titulo)} (${strings.tr(aviso.vigencia)})",
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = aviso.detalle,
+                                text = strings.tr(aviso.detalle),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
@@ -453,7 +463,7 @@ fun InicioScreen(
         // MIS UNIDADES FAVORITAS
         if (centrosFavoritos.isNotEmpty()) {
             Text(
-                text = "Mis Unidades Favoritas",
+                text = strings["mis_favoritas"],
                 style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onBackground,
                 fontWeight = FontWeight.Bold
@@ -487,7 +497,7 @@ fun InicioScreen(
                                     overflow = TextOverflow.Ellipsis
                                 )
                                 Text(
-                                    text = fav.tipo.etiqueta,
+                                    text = strings.tipoCentro(fav.tipo),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
@@ -500,7 +510,7 @@ fun InicioScreen(
                                     shape = RoundedCornerShape(10.dp),
                                     contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                                 ) {
-                                    Text("Llamar", style = MaterialTheme.typography.labelSmall)
+                                    Text(strings["btn_llamar"], style = MaterialTheme.typography.labelSmall)
                                 }
                             }
                             Button(
@@ -508,7 +518,7 @@ fun InicioScreen(
                                 shape = RoundedCornerShape(10.dp),
                                 contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
                             ) {
-                                Text("Mapa", style = MaterialTheme.typography.labelSmall)
+                                Text(strings["btn_mapa"], style = MaterialTheme.typography.labelSmall)
                             }
                         }
                     }
@@ -540,18 +550,18 @@ fun InicioScreen(
                     Spacer(Modifier.width(10.dp))
                     Column {
                         Text(
-                            text = strings.fichaIceTitulo,
+                            text = strings["ficha_ice_titulo"],
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold
                         )
                         Text(
                             text = if (fichaIce.estaCompleta()) {
                                 listOfNotNull(
-                                    fichaIce.tipoSangre.takeIf { it.isNotBlank() }?.let { "Sangre: $it" },
-                                    fichaIce.contactoTelefono.takeIf { it.isNotBlank() }?.let { "Tel ICE: $it" }
-                                ).joinToString(" · ").ifBlank { "Ficha lista en tu Perfil" }
+                                    fichaIce.tipoSangre.takeIf { it.isNotBlank() }?.let { strings.fmt("ice_sangre", it) },
+                                    fichaIce.contactoTelefono.takeIf { it.isNotBlank() }?.let { strings.fmt("ice_tel", it) }
+                                ).joinToString(" · ").ifBlank { strings["ice_lista_perfil"] }
                             } else {
-                                "Guarda tu tipo de sangre, alergias y contacto de emergencia"
+                                strings["ice_guarda_hint"]
                             },
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -560,8 +570,9 @@ fun InicioScreen(
                         )
                     }
                 }
+                Spacer(Modifier.width(8.dp))
                 Text(
-                    text = "Abrir",
+                    text = strings["btn_abrir"],
                     style = MaterialTheme.typography.labelMedium,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Bold
@@ -569,7 +580,7 @@ fun InicioScreen(
             }
         }
 
-        // SALUD ANIMAL Y CARTILLA DE MASCOTAS (solo si el usuario activó que tiene animales en Perfil)
+        // SALUD ANIMAL Y CARTILLA DE MASCOTAS
         if (tieneMascotas) {
             Surface(
                 shape = RoundedCornerShape(18.dp),
@@ -594,15 +605,15 @@ fun InicioScreen(
                         Spacer(Modifier.width(10.dp))
                         Column {
                             Text(
-                                text = "Salud Animal · Mis Mascotas",
+                                text = strings["salud_animal_titulo"],
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.Bold
                             )
                             Text(
                                 text = if (mascotas.isEmpty()) {
-                                    "Registra vacunas y desparasitación en tu Perfil"
+                                    strings["mascotas_registra_hint"]
                                 } else {
-                                    mascotas.joinToString(", ") { "${it.nombre} (${it.especie})" }
+                                    mascotas.joinToString(", ") { "${it.nombre} (${strings.especieMascota(it.especie)})" }
                                 },
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -611,8 +622,9 @@ fun InicioScreen(
                             )
                         }
                     }
+                    Spacer(Modifier.width(8.dp))
                     Text(
-                        text = "Ver",
+                        text = strings["btn_ver"],
                         style = MaterialTheme.typography.labelMedium,
                         color = Color(0xFF0D9488L),
                         fontWeight = FontWeight.Bold
@@ -649,7 +661,7 @@ fun InicioScreen(
                     }
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        text = "Red Hospitalaria de Tapachula",
+                        text = strings["red_hospitalaria_titulo"],
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -657,13 +669,13 @@ fun InicioScreen(
                 }
 
                 Text(
-                    text = "• Hospital General de Tapachula (2º Nivel · 24h): Urgencias abiertas, cirugía, obstetricia y hospitalización en Carr. Antiguo Aeropuerto.",
+                    text = strings["red_hosp_general"],
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
                 Text(
-                    text = "• HRAE \"Ciudad Salud\" (3er Nivel · Alta Especialidad): Atención de alta complejidad (oncología, cardiología, neurocirugía) en Carr. Puerto Madero Km 15+200 mediante hoja de referencia.",
+                    text = strings["red_hosp_ciudad_salud"],
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -728,7 +740,8 @@ private fun DashboardQuickTile(
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-                        maxLines = 1
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }

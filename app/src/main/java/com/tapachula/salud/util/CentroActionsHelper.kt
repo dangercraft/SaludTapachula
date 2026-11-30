@@ -11,6 +11,8 @@ import android.net.Uri
 import androidx.core.content.ContextCompat
 import com.tapachula.salud.data.local.FichaMedicaIce
 import com.tapachula.salud.domain.model.CentroSalud
+import com.tapachula.salud.presentation.theme.AppStrings
+import com.tapachula.salud.presentation.theme.StringsEs
 import java.text.Normalizer
 import java.time.DayOfWeek
 import java.time.LocalDateTime
@@ -83,28 +85,39 @@ object CentroActionsHelper {
         }
     }
 
-    fun compartirCentro(context: Context, centro: CentroSalud) {
+    fun compartirCentro(context: Context, centro: CentroSalud, strings: AppStrings = StringsEs) {
         val sb = StringBuilder()
         sb.appendLine("🏥 *${centro.nombre}*")
-        sb.appendLine("Categoría: ${centro.tipo.etiqueta}")
-        sb.appendLine("Dirección: ${centro.direccion}")
+        sb.appendLine(strings.fmt("share_center_cat", strings.tipoCentro(centro.tipo)))
+        sb.appendLine(strings.fmt("share_center_addr", centro.direccion))
         if (centro.telefono.isNotBlank()) {
-            sb.appendLine("Teléfono: ${centro.telefono}")
+            sb.appendLine(strings.fmt("share_center_phone", centro.telefono))
         }
-        sb.appendLine("Horario: ${centro.horario}")
-        sb.append("Ubicación GPS: https://maps.google.com/?q=${centro.latitud},${centro.longitud}")
-        compartirTexto(context, sb.toString(), "Compartir unidad médica")
+        sb.appendLine(strings.fmt("share_center_sched", strings.tr(centro.horario)))
+        sb.append(strings.fmt("share_center_gps", "https://maps.google.com/?q=${centro.latitud},${centro.longitud}"))
+        compartirTexto(context, sb.toString(), strings["share_center_chooser"])
     }
 
-    fun reportarCambioCentro(context: Context, centro: CentroSalud, motivo: String, detalle: String) {
+    fun reportarCambioCentro(
+        context: Context,
+        centro: CentroSalud,
+        motivo: String,
+        detalle: String,
+        strings: AppStrings = StringsEs
+    ) {
         val texto = buildString {
-            appendLine("📋 Reporte de actualización — Salud Tapachula")
-            appendLine("Unidad: ${centro.nombre} (ID: ${centro.id})")
-            appendLine("Motivo: $motivo")
-            if (detalle.isNotBlank()) appendLine("Detalle sugerido: $detalle")
-            append("Teléfono registrado actual: ${centro.telefono.ifBlank { "Sin teléfono" }}")
+            appendLine(strings["share_report_header"])
+            appendLine(strings.fmt("share_report_unit", centro.nombre, centro.id))
+            appendLine(strings.fmt("share_report_reason", motivo))
+            if (detalle.isNotBlank()) appendLine(strings.fmt("share_report_detail", detalle))
+            append(
+                strings.fmt(
+                    "share_report_phone",
+                    centro.telefono.ifBlank { strings["share_report_no_phone"] }
+                )
+            )
         }
-        compartirTexto(context, texto, "Enviar reporte de cambio")
+        compartirTexto(context, texto, strings["share_report_chooser"])
     }
 
     fun compartirTexto(context: Context, texto: String, chooserTitle: String = "Compartir") {
@@ -119,26 +132,29 @@ object CentroActionsHelper {
 
     fun crearIntentAlertaSos(
         fichaIce: FichaMedicaIce,
-        ubicacion: Pair<Double, Double>?
+        ubicacion: Pair<Double, Double>?,
+        strings: AppStrings = StringsEs
     ): Intent {
         val mensaje = buildString {
-            appendLine("🆘 *ALERTA SOS DE EMERGENCIA — Salud Tapachula*")
-            appendLine("Necesito ayuda médica urgente.")
+            appendLine(strings["share_sos_header"])
+            appendLine(strings["share_sos_need_help"])
             if (ubicacion != null) {
-                appendLine("📍 Mi ubicación GPS actual: https://maps.google.com/?q=${ubicacion.first},${ubicacion.second}")
+                appendLine(
+                    strings.fmt("share_sos_gps", "https://maps.google.com/?q=${ubicacion.first},${ubicacion.second}")
+                )
             } else {
-                appendLine("📍 Ubicación GPS no disponible en este instante (permiso/señal).")
+                appendLine(strings["share_sos_no_gps"])
             }
             if (fichaIce.estaCompleta()) {
                 appendLine()
-                appendLine("🪪 *Datos Médicos (ICE):*")
-                if (fichaIce.nombreCompleto.isNotBlank()) appendLine("• Paciente: ${fichaIce.nombreCompleto}")
-                if (fichaIce.tipoSangre.isNotBlank()) appendLine("• Tipo de sangre: ${fichaIce.tipoSangre}")
-                if (fichaIce.alergias.isNotBlank()) appendLine("• Alergias: ${fichaIce.alergias}")
-                if (fichaIce.padecimientos.isNotBlank()) appendLine("• Padecimientos: ${fichaIce.padecimientos}")
-                if (fichaIce.nssOCurp.isNotBlank()) appendLine("• NSS / CURP: ${fichaIce.nssOCurp}")
+                appendLine(strings["share_sos_ice_header"])
+                if (fichaIce.nombreCompleto.isNotBlank()) appendLine("• " + strings.fmt("share_patient", fichaIce.nombreCompleto))
+                if (fichaIce.tipoSangre.isNotBlank()) appendLine("• " + strings.fmt("share_blood", fichaIce.tipoSangre))
+                if (fichaIce.alergias.isNotBlank()) appendLine("• " + strings.fmt("share_allergies", fichaIce.alergias))
+                if (fichaIce.padecimientos.isNotBlank()) appendLine("• " + strings.fmt("share_conditions", fichaIce.padecimientos))
+                if (fichaIce.nssOCurp.isNotBlank()) appendLine("• " + strings.fmt("share_nss", fichaIce.nssOCurp))
                 if (fichaIce.contactoNombre.isNotBlank() || fichaIce.contactoTelefono.isNotBlank()) {
-                    append("• Contacto ICE: ${fichaIce.contactoNombre} ${fichaIce.contactoTelefono}")
+                    append("• " + strings.fmt("share_contact", "${fichaIce.contactoNombre} ${fichaIce.contactoTelefono}".trim()))
                 }
             }
         }.trim()
@@ -146,33 +162,41 @@ object CentroActionsHelper {
             type = "text/plain"
             putExtra(Intent.EXTRA_TEXT, mensaje)
         }
-        return Intent.createChooser(sendIntent, "Enviar Alerta SOS (y después llamar al 911)")
+        return Intent.createChooser(sendIntent, strings["share_sos_chooser"])
     }
 
     fun enviarAlertaSos(
         context: Context,
         fichaIce: FichaMedicaIce,
-        ubicacion: Pair<Double, Double>?
+        ubicacion: Pair<Double, Double>?,
+        strings: AppStrings = StringsEs
     ) {
-        val chooser = crearIntentAlertaSos(fichaIce, ubicacion)
+        val chooser = crearIntentAlertaSos(fichaIce, ubicacion, strings)
         runCatching { context.startActivity(chooser) }
     }
 
-    /** Expande términos cotidianos o síntomas a palabras clave del catálogo médico. */
-    fun coincidePorSintomaOServicio(centro: CentroSalud, queryNormalizada: String): Boolean {
+    /** Expande términos cotidianos o síntomas (en español, inglés o idioma activo) al catálogo médico. */
+    fun coincidePorSintomaOServicio(
+        centro: CentroSalud,
+        queryNormalizada: String,
+        strings: AppStrings = StringsEs
+    ): Boolean {
         val mapaSintomas = listOf(
-            listOf("muela", "diente", "dental", "odontolog") to listOf("dental", "odontolog", "salud bucal", "clinica"),
-            listOf("embarazo", "parto", "bebe", "gineco") to listOf("ginecolog", "obstetric", "materno", "perinatal", "embarazo"),
-            listOf("rayos x", "radiografia", "placa", "ultrasonido", "tomografia") to listOf("rayos x", "ultrasonido", "imagenolog", "laboratorio", "diagnostico"),
-            listOf("vacuna", "inyeccion", "inmunizacion") to listOf("vacuna", "inmunizacion", "centro de salud", "veterinari"),
-            listOf("esterilizacion", "rabia", "perro", "gato", "mascota", "animal") to listOf("veterinari", "zoonosis", "mascota", "antirrabic"),
-            listOf("dengue", "fiebre", "suero", "deshidratacion") to listOf("urgencias", "consulta", "farmacia", "vida suero"),
-            listOf("diabetes", "azucar", "insulina", "presion", "hipertension") to listOf("cronic", "glucosa", "medicina interna", "farmacia"),
-            listOf("pecho", "infarto", "accidente", "fractura", "herida") to listOf("urgencias", "hospital", "cirugia", "traumatolog")
+            listOf("muela", "diente", "dental", "odontolog", "tooth", "dentist") to listOf("dental", "odontolog", "salud bucal", "clinica"),
+            listOf("embarazo", "parto", "bebe", "gineco", "pregnant", "pregnancy", "maternity", "baby", "obgyn") to listOf("ginecolog", "obstetric", "materno", "perinatal", "embarazo"),
+            listOf("rayos x", "radiografia", "placa", "ultrasonido", "tomografia", "x-ray", "xray", "ultrasound", "scan", "lab") to listOf("rayos x", "ultrasonido", "imagenolog", "laboratorio", "diagnostico"),
+            listOf("vacuna", "inyeccion", "inmunizacion", "vaccine", "shot", "injection") to listOf("vacuna", "inmunizacion", "centro de salud", "veterinari"),
+            listOf("esterilizacion", "rabia", "perro", "gato", "mascota", "animal", "pet", "dog", "cat", "vet", "rabies") to listOf("veterinari", "zoonosis", "mascota", "antirrabic"),
+            listOf("dengue", "fiebre", "suero", "deshidratacion", "fever", "flu", "pharmacy", "drugstore") to listOf("urgencias", "consulta", "farmacia", "vida suero"),
+            listOf("diabetes", "azucar", "insulina", "presion", "hipertension", "blood pressure", "sugar", "glucose") to listOf("cronic", "glucosa", "medicina interna", "farmacia"),
+            listOf("pecho", "infarto", "accidente", "fractura", "herida", "emergency", "accident", "heart", "chest", "trauma", "red cross") to listOf("urgencias", "hospital", "cirugia", "traumatolog", "cruz roja")
         )
 
+        val translatedServices = centro.servicios.joinToString(" ") { strings.tr(it) }
         val haystack = normalizarTexto(
-            "${centro.nombre} ${centro.tipo.etiqueta} ${centro.localidad} ${centro.direccion} ${centro.servicios.joinToString(" ")}"
+            "${centro.nombre} ${centro.tipo.etiqueta} ${strings.tipoCentro(centro.tipo)} " +
+                "${centro.localidad} ${strings.tr(centro.localidad)} ${centro.direccion} " +
+                "${centro.servicios.joinToString(" ")} $translatedServices"
         )
         if (haystack.contains(queryNormalizada)) return true
 
@@ -225,13 +249,8 @@ object CentroActionsHelper {
         return r * c
     }
 
-    fun formatearDistancia(distanciaKm: Double): String {
-        return if (distanciaKm < 1.0) {
-            val metros = (distanciaKm * 1000).toInt().coerceAtLeast(10)
-            "A $metros m"
-        } else {
-            String.format("A %.1f km", distanciaKm)
-        }
+    fun formatearDistancia(distanciaKm: Double, strings: AppStrings = StringsEs): String {
+        return strings.distancia(distanciaKm)
     }
 
     /** Evalúa de forma aproximada si la unidad atiende en el día y hora actual de Tapachula. */
@@ -252,7 +271,6 @@ object CentroActionsHelper {
             return EstadoHorario.CERRADO
         }
 
-        // Si menciona horario específico de sábado (ej. "Sábado 09:00 - 14:00") cuando es sábado
         val segmentParaHoy = if (day == DayOfWeek.SATURDAY && texto.contains("sabado")) {
             texto.substringAfter("sabado")
         } else if (day == DayOfWeek.SUNDAY && texto.contains("domingo")) {

@@ -53,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
+import com.tapachula.salud.presentation.idioma.LanguageOnboardingScreen
 import com.tapachula.salud.presentation.navigation.AppNavHost
 import com.tapachula.salud.presentation.navigation.Screen
 import com.tapachula.salud.presentation.navigation.bottomNavScreens
@@ -75,6 +76,7 @@ class MainActivity : ComponentActivity() {
 
         val app = application as SaludTapachulaApp
         val repository = app.repository
+        val languagePackManager = app.languagePackManager
         val updateManager = app.updateManager
         val userHealthPrefsManager = app.userHealthPrefsManager
         val medicationAlarmManager = app.medicationAlarmManager
@@ -93,18 +95,26 @@ class MainActivity : ComponentActivity() {
             }
 
             val largeTextMode by userHealthPrefsManager.largeTextMode.collectAsState()
-            val idiomaCodigo by userHealthPrefsManager.idiomaCodigo.collectAsState()
+            val appStrings by languagePackManager.activeStrings.collectAsState()
+            val onboardingDone by languagePackManager.onboardingCompleted.collectAsState()
             val startRouteExtra = remember { intent?.getStringExtra(EXTRA_START_ROUTE) }
 
-            LaunchedEffect(Unit) {
-                updateManager.verificarSiTocaAutoChequeo(intervaloHoras = 12L)
+            LaunchedEffect(onboardingDone) {
+                if (onboardingDone) {
+                    updateManager.verificarSiTocaAutoChequeo(intervaloHoras = 12L)
+                }
             }
 
             SaludTapachulaTheme(
                 darkTheme = isDarkMode,
                 largeText = largeTextMode,
-                languageCode = idiomaCodigo
+                appStrings = appStrings
             ) {
+                if (!onboardingDone) {
+                    LanguageOnboardingScreen(languagePackManager = languagePackManager)
+                    return@SaludTapachulaTheme
+                }
+
                 val extraColors = LocalAppExtraColors.current
                 val strings = LocalAppStrings.current
                 val updateState by updateManager.uiState.collectAsState()
@@ -129,7 +139,7 @@ class MainActivity : ComponentActivity() {
                     topBar = {
                         MinimalSaludTopBar(
                             isDarkMode = isDarkMode,
-                            isPerfilActive = currentRoute == Screen.Perfil.route,
+                            isPerfilActive = currentRoute == Screen.Perfil.route || currentRoute == Screen.Idiomas.route,
                             hasUpdateAvailable = updateState.hasApkUpdate || updateState.hasCatalogUpdate,
                             onToggleTheme = alternarTema,
                             onOpenPerfil = {
@@ -165,6 +175,15 @@ class MainActivity : ComponentActivity() {
                                             Screen.Mapa -> currentRoute?.startsWith("mapa") == true
                                             else -> currentRoute == screen.route
                                         }
+                                        val tabLabel = when (screen) {
+                                            Screen.Inicio -> strings["tab_inicio"]
+                                            Screen.Centros -> strings["tab_centros"]
+                                            Screen.Emergencias -> strings["tab_auxilio"]
+                                            Screen.Mapa -> strings["tab_mapa"]
+                                            Screen.Citas -> strings["tab_citas"]
+                                            Screen.Prevencion -> strings["tab_prevencion"]
+                                            else -> screen.title
+                                        }
 
                                         NavigationBarItem(
                                             selected = selected,
@@ -174,20 +193,11 @@ class MainActivity : ComponentActivity() {
                                             icon = {
                                                 Icon(
                                                     imageVector = screen.icon,
-                                                    contentDescription = screen.title,
+                                                    contentDescription = tabLabel,
                                                     modifier = Modifier.size(22.dp)
                                                 )
                                             },
                                             label = {
-                                                val tabLabel = when (screen) {
-                                                    Screen.Inicio -> strings.tabInicio
-                                                    Screen.Centros -> strings.tabCentros
-                                                    Screen.Emergencias -> strings.tabAuxilio
-                                                    Screen.Mapa -> strings.tabMapa
-                                                    Screen.Citas -> strings.tabCitas
-                                                    Screen.Prevencion -> strings.tabPrevencion
-                                                    else -> screen.title
-                                                }
                                                 Text(
                                                     text = tabLabel,
                                                     style = MaterialTheme.typography.labelSmall,
@@ -213,6 +223,7 @@ class MainActivity : ComponentActivity() {
                     AppNavHost(
                         navController = navController,
                         repository = repository,
+                        languagePackManager = languagePackManager,
                         updateManager = updateManager,
                         userHealthPrefsManager = userHealthPrefsManager,
                         medicationAlarmManager = medicationAlarmManager,
@@ -243,12 +254,12 @@ fun MinimalSaludTopBar(
         title = {
             Column {
                 Text(
-                    text = strings.appTitle,
+                    text = strings["app_title"],
                     style = MaterialTheme.typography.titleLarge,
                     color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
-                    text = strings.appSubtitle,
+                    text = strings["app_subtitle"],
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -284,7 +295,7 @@ fun MinimalSaludTopBar(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 imageVector = Icons.Rounded.AccountCircle,
-                                contentDescription = "Perfil y actualizaciones",
+                                contentDescription = strings["cd_perfil"],
                                 tint = if (isPerfilActive) {
                                     MaterialTheme.colorScheme.primary
                                 } else {
@@ -318,7 +329,7 @@ fun MinimalSaludTopBar(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = if (isDarkMode) Icons.Rounded.LightMode else Icons.Rounded.DarkMode,
-                            contentDescription = if (isDarkMode) "Cambiar a modo claro" else "Cambiar a modo oscuro",
+                            contentDescription = if (isDarkMode) strings["cd_theme_light"] else strings["cd_theme_dark"],
                             tint = MaterialTheme.colorScheme.onSurface,
                             modifier = Modifier.size(18.dp)
                         )

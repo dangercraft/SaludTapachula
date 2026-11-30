@@ -12,6 +12,8 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import com.tapachula.salud.MainActivity
+import com.tapachula.salud.presentation.theme.AppStrings
+import com.tapachula.salud.presentation.theme.StringsEs
 import com.tapachula.salud.widget.SaludWidgetProvider
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -56,7 +58,10 @@ data class RecordatorioMedicamento(
     val avisoResurtidoUmbral: Int = 3
 )
 
-class MedicationAlarmManager(context: Context) {
+class MedicationAlarmManager(
+    context: Context,
+    private val stringsProvider: () -> AppStrings = { StringsEs }
+) {
 
     companion object {
         const val CHANNEL_ID = "medicamentos_alarmas_v1"
@@ -86,7 +91,16 @@ class MedicationAlarmManager(context: Context) {
 
     fun asegurarCanalNotificacion() {
         val manager = appContext.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        if (manager.getNotificationChannel(CHANNEL_ID) != null) return
+        val s = stringsProvider()
+        val existing = manager.getNotificationChannel(CHANNEL_ID)
+        if (existing != null) {
+            if (existing.name != s["notif_channel_name"] || existing.description != s["notif_channel_desc"]) {
+                existing.name = s["notif_channel_name"]
+                existing.description = s["notif_channel_desc"]
+                manager.createNotificationChannel(existing)
+            }
+            return
+        }
 
         val alarmSound = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
             ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
@@ -98,10 +112,10 @@ class MedicationAlarmManager(context: Context) {
 
         val canal = NotificationChannel(
             CHANNEL_ID,
-            "Alarmas de Medicamentos y Citas",
+            s["notif_channel_name"],
             NotificationManager.IMPORTANCE_HIGH
         ).apply {
-            description = "Recordatorios programados de toma de medicinas y consultas médicas"
+            description = s["notif_channel_desc"]
             enableVibration(true)
             vibrationPattern = longArrayOf(0, 350, 180, 350)
             setSound(alarmSound, audioAttrs)
@@ -231,14 +245,14 @@ class MedicationAlarmManager(context: Context) {
         persistirHistorial(emptyList())
     }
 
-    fun generarTextoBitacora(): String {
+    fun generarTextoBitacora(strings: AppStrings = stringsProvider()): String {
         val items = _historialTomas.value
-        if (items.isEmpty()) return "Sin registros de tomas aún."
-        val fmt = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+        if (items.isEmpty()) return strings["share_log_empty"]
+        val fmt = SimpleDateFormat("dd/MM/yyyy HH:mm", strings.locale)
         return buildString {
-            appendLine("📋 *Bitácora de Tomas y Recordatorios — Salud Tapachula*")
+            appendLine(strings["share_log_header"])
             items.take(50).forEach { reg ->
-                appendLine("• ${fmt.format(Date(reg.timestampMs))} [${reg.perfilPersona}] — ${reg.nombre} (${reg.dosis}) [${reg.tipo.etiqueta}]")
+                appendLine("• ${fmt.format(Date(reg.timestampMs))} [${strings.perfilNombre(reg.perfilPersona)}] — ${reg.nombre} (${reg.dosis}) [${strings.tipoRecordatorio(reg.tipo)}]")
             }
         }.trim()
     }
@@ -308,17 +322,19 @@ class MedicationAlarmManager(context: Context) {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
 
+        val strings = stringsProvider()
+        val perfilLabel = strings.perfilNombre(recordatorio.perfilPersona)
         val titulo = when (recordatorio.tipo) {
-            TipoRecordatorio.CITA -> "Cita (${recordatorio.perfilPersona}): ${recordatorio.nombre}"
-            TipoRecordatorio.MASCOTA -> "Mascota: ${recordatorio.nombre}"
-            TipoRecordatorio.MEDICAMENTO -> "Hora de medicina (${recordatorio.perfilPersona}): ${recordatorio.nombre}"
+            TipoRecordatorio.CITA -> strings.fmt("notif_title_cita", perfilLabel, recordatorio.nombre)
+            TipoRecordatorio.MASCOTA -> strings.fmt("notif_title_mascota", recordatorio.nombre)
+            TipoRecordatorio.MEDICAMENTO -> strings.fmt("notif_title_med", perfilLabel, recordatorio.nombre)
         }
         val detalle = buildString {
             append(recordatorio.dosis)
             if (recordatorio.notas.isNotBlank()) append(" · ${recordatorio.notas}")
             val stock = recordatorio.pastillasRestantes
             if (stock != null && stock <= recordatorio.avisoResurtidoUmbral) {
-                append(" · ⚠️ Resurtir pronto (quedan $stock)")
+                append(" · " + strings.fmt("notif_restock", stock))
             }
         }
 
@@ -331,8 +347,8 @@ class MedicationAlarmManager(context: Context) {
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setAutoCancel(true)
             .setContentIntent(openPending)
-            .addAction(0, "✓ Ya la tomé", takenPending)
-            .addAction(0, "Posponer 10 min", snoozePending)
+            .addAction(0, strings["notif_action_taken"], takenPending)
+            .addAction(0, strings["notif_action_snooze"], snoozePending)
             .build()
 
         runCatching {
@@ -415,13 +431,17 @@ class MedicationAlarmManager(context: Context) {
         }
     }
 
-    fun formatearProximoDisparo(timestampMs: Long): String {
+    fun formatearProximoDisparo(timestampMs: Long, strings: AppStrings = stringsProvider()): String {
         val calHoy = Calendar.getInstance()
         val calTarget = Calendar.getInstance().apply { timeInMillis = timestampMs }
         val esHoy = calHoy.get(Calendar.YEAR) == calTarget.get(Calendar.YEAR) &&
                 calHoy.get(Calendar.DAY_OF_YEAR) == calTarget.get(Calendar.DAY_OF_YEAR)
-        val horaFmt = SimpleDateFormat("HH:mm", Locale.getDefault()).format(Date(timestampMs))
-        return if (esHoy) "Hoy $horaFmt" else SimpleDateFormat("EEE dd/MM HH:mm", Locale("es", "MX")).format(Date(timestampMs))
+        val horaFmt = SimpleDateFormat("HH:mm", strings.locale).format(Date(timestampMs))
+        return if (esHoy) {
+            strings.fmt("hoy_hora", horaFmt)
+        } else {
+            SimpleDateFormat("EEE dd/MM HH:mm", strings.locale).format(Date(timestampMs))
+        }
     }
 
     private fun persistirYActualizar(lista: List<RecordatorioMedicamento>) {

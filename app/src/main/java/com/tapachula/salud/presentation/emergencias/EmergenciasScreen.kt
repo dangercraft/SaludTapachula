@@ -81,13 +81,13 @@ fun EmergenciasScreen(
         ActivityResultContracts.RequestMultiplePermissions()
     ) {
         val ubicacion = CentroActionsHelper.obtenerUltimaUbicacion(context)
-        sosShareLauncher.launch(CentroActionsHelper.crearIntentAlertaSos(fichaIce, ubicacion))
+        sosShareLauncher.launch(CentroActionsHelper.crearIntentAlertaSos(fichaIce, ubicacion, strings))
     }
 
     fun enviarSosYLlamar() {
         if (CentroActionsHelper.tienePermisoUbicacion(context)) {
             val ubicacion = CentroActionsHelper.obtenerUltimaUbicacion(context)
-            sosShareLauncher.launch(CentroActionsHelper.crearIntentAlertaSos(fichaIce, ubicacion))
+            sosShareLauncher.launch(CentroActionsHelper.crearIntentAlertaSos(fichaIce, ubicacion, strings))
         } else {
             sosPermsLauncher.launch(
                 arrayOf(
@@ -123,14 +123,14 @@ fun EmergenciasScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Auxilio y Emergencias",
+                                text = strings["emerg_banner_titulo"],
                                 color = Color.White,
                                 fontWeight = FontWeight.Bold,
                                 style = MaterialTheme.typography.titleLarge
                             )
                             Spacer(Modifier.height(2.dp))
                             Text(
-                                text = "Ambulancias, Cruz Roja, Bomberos y rescate en Tapachula",
+                                text = strings["emerg_banner_sub"],
                                 color = Color.White.copy(alpha = 0.88f),
                                 style = MaterialTheme.typography.bodySmall
                             )
@@ -171,7 +171,7 @@ fun EmergenciasScreen(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = "Marcar 911 ahora",
+                            text = strings["emerg_marcar_911"],
                             fontWeight = FontWeight.Bold,
                             style = MaterialTheme.typography.titleSmall
                         )
@@ -197,7 +197,7 @@ fun EmergenciasScreen(
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
-                            text = strings.botonSosGpsIce,
+                            text = strings["boton_sos_gps_ice"],
                             fontWeight = FontWeight.SemiBold,
                             style = MaterialTheme.typography.labelLarge
                         )
@@ -208,7 +208,7 @@ fun EmergenciasScreen(
 
         item {
             Text(
-                text = "Directorio Verificado de Tapachula (${contactos.size})",
+                text = strings.fmt("emerg_directorio_titulo", contactos.size),
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onBackground,
@@ -238,7 +238,7 @@ fun EmergenciasScreen(
                 )
                 Spacer(Modifier.width(8.dp))
                 Text(
-                    text = strings.primerosAuxiliosTitulo,
+                    text = strings["primeros_auxilios_titulo"],
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onBackground
@@ -276,7 +276,7 @@ fun EmergenciasScreen(
                         }
                         Spacer(Modifier.width(10.dp))
                         Text(
-                            text = "Protocolo de Auxilio en Tapachula",
+                            text = strings["protocolo_titulo"],
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.Bold
                         )
@@ -285,11 +285,11 @@ fun EmergenciasScreen(
                     Spacer(Modifier.height(10.dp))
 
                     val pasos = listOf(
-                        "1. Conserva la calma y asegura el área antes de mover al paciente.",
-                        "2. Indica tu ubicación exacta: calle, avenida, colonia o ejido y una referencia cercana.",
-                        "3. Informa si la persona está consciente, respira con normalidad o presenta sangrado.",
-                        "4. Ante urgencias graves sin seguro social, la ambulancia trasladará al Hospital General de Tapachula; si es derechohabiente, al HGZ 1 IMSS, ISSSTE o ISSTECH.",
-                        "5. Mantén despejado el acceso para la ambulancia y ten a la mano identificación oficial."
+                        strings["protocolo_paso_1"],
+                        strings["protocolo_paso_2"],
+                        strings["protocolo_paso_3"],
+                        strings["protocolo_paso_4"],
+                        strings["protocolo_paso_5"]
                     )
 
                     pasos.forEach { paso ->
@@ -313,6 +313,7 @@ private fun TarjetaContactoEmergencia(
     onLlamarAlt: () -> Unit
 ) {
     val extraColors = LocalAppExtraColors.current
+    val strings = LocalAppStrings.current
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
@@ -328,14 +329,14 @@ private fun TarjetaContactoEmergencia(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = contacto.titulo,
+                        text = strings.tr(contacto.titulo),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
-                        text = contacto.entidad,
+                        text = strings.tr(contacto.entidad),
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary
                     )
@@ -348,7 +349,7 @@ private fun TarjetaContactoEmergencia(
                     shape = RoundedCornerShape(999.dp)
                 ) {
                     Text(
-                        text = contacto.disponibilidad,
+                        text = strings.tr(contacto.disponibilidad),
                         style = MaterialTheme.typography.labelSmall,
                         color = if (contacto.esPrioritario) extraColors.danger else MaterialTheme.colorScheme.onSurfaceVariant,
                         fontWeight = FontWeight.SemiBold,
@@ -360,7 +361,7 @@ private fun TarjetaContactoEmergencia(
             Spacer(Modifier.height(8.dp))
 
             Text(
-                text = contacto.descripcion,
+                text = strings.tr(contacto.descripcion),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -386,7 +387,7 @@ private fun TarjetaContactoEmergencia(
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = "Teléfono alternativo: ${contacto.telefonoAlternativo}",
+                            text = strings.fmt("emerg_tel_alt", contacto.telefonoAlternativo),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -428,7 +429,7 @@ private fun TarjetaContactoEmergencia(
                 ) {
                     Icon(Icons.Rounded.Call, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("Llamar", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
+                    Text(strings["btn_llamar"], fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
                 }
             }
         }
@@ -438,6 +439,7 @@ private fun TarjetaContactoEmergencia(
 @Composable
 private fun TarjetaPrimerAuxilio(guia: GuiaPrimerosAuxilios) {
     val extraColors = LocalAppExtraColors.current
+    val strings = LocalAppStrings.current
     var expandida by remember { mutableStateOf(false) }
 
     Surface(
@@ -457,12 +459,12 @@ private fun TarjetaPrimerAuxilio(guia: GuiaPrimerosAuxilios) {
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = guia.titulo,
+                        text = strings.tr(guia.titulo),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = guia.nivelUrgencia,
+                        text = strings.tr(guia.nivelUrgencia),
                         style = MaterialTheme.typography.labelSmall,
                         color = extraColors.danger,
                         fontWeight = FontWeight.SemiBold
@@ -476,7 +478,7 @@ private fun TarjetaPrimerAuxilio(guia: GuiaPrimerosAuxilios) {
             }
 
             Text(
-                text = guia.resumen,
+                text = strings.tr(guia.resumen),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -484,28 +486,28 @@ private fun TarjetaPrimerAuxilio(guia: GuiaPrimerosAuxilios) {
             AnimatedVisibility(visible = expandida) {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(
-                        text = "Qué hacer paso a paso:",
+                        text = strings["pa_que_hacer"],
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = extraColors.success
                     )
                     guia.pasos.forEachIndexed { idx, paso ->
                         Text(
-                            text = "${idx + 1}. $paso",
+                            text = "${idx + 1}. ${strings.tr(paso)}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "Qué NO hacer:",
+                        text = strings["pa_no_hacer"],
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = extraColors.danger
                     )
                     guia.noHacer.forEach { evitar ->
                         Text(
-                            text = "• $evitar",
+                            text = "• ${strings.tr(evitar)}",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )

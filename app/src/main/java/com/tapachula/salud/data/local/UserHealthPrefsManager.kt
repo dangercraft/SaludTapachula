@@ -2,6 +2,8 @@ package com.tapachula.salud.data.local
 
 import android.content.Context
 import android.net.Uri
+import com.tapachula.salud.presentation.theme.AppStrings
+import com.tapachula.salud.presentation.theme.StringsEs
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -195,17 +197,17 @@ class UserHealthPrefsManager(context: Context) {
         }
     }
 
-    fun generarTextoCompartibleIce(): String {
+    fun generarTextoCompartibleIce(strings: AppStrings = StringsEs): String {
         val f = _fichaIce.value
         return buildString {
-            appendLine("🆘 *FICHA MÉDICA DE EMERGENCIA (ICE — ${_perfilActivo.value})*")
-            if (f.nombreCompleto.isNotBlank()) appendLine("Paciente: ${f.nombreCompleto}")
-            if (f.tipoSangre.isNotBlank()) appendLine("Tipo de sangre: ${f.tipoSangre}")
-            if (f.alergias.isNotBlank()) appendLine("Alergias: ${f.alergias}")
-            if (f.padecimientos.isNotBlank()) appendLine("Padecimientos / Medicación: ${f.padecimientos}")
-            if (f.nssOCurp.isNotBlank()) appendLine("NSS / CURP: ${f.nssOCurp}")
+            appendLine(strings.fmt("share_ice_header", strings.perfilNombre(_perfilActivo.value)))
+            if (f.nombreCompleto.isNotBlank()) appendLine(strings.fmt("share_patient", f.nombreCompleto))
+            if (f.tipoSangre.isNotBlank()) appendLine(strings.fmt("share_blood", f.tipoSangre))
+            if (f.alergias.isNotBlank()) appendLine(strings.fmt("share_allergies", f.alergias))
+            if (f.padecimientos.isNotBlank()) appendLine(strings.fmt("share_conditions", f.padecimientos))
+            if (f.nssOCurp.isNotBlank()) appendLine(strings.fmt("share_nss", f.nssOCurp))
             if (f.contactoNombre.isNotBlank() || f.contactoTelefono.isNotBlank()) {
-                append("Contacto de emergencia: ${f.contactoNombre} (${f.contactoTelefono})")
+                append(strings.fmt("share_contact", "${f.contactoNombre} (${f.contactoTelefono})".trim()))
             }
         }.trim()
     }
@@ -264,20 +266,20 @@ class UserHealthPrefsManager(context: Context) {
         persistirVitales(_lecturasVitales.value.filterNot { it.id == id })
     }
 
-    fun generarTextoVitales(): String {
+    fun generarTextoVitales(strings: AppStrings = StringsEs): String {
         val items = _lecturasVitales.value.take(40)
-        if (items.isEmpty()) return "Sin lecturas registradas."
-        val fmt = SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault())
+        if (items.isEmpty()) return strings["share_vitals_empty"]
+        val fmt = SimpleDateFormat("dd/MM/yyyy HH:mm", strings.locale)
         return buildString {
-            appendLine("📊 *Registro de Signos Vitales — Salud Tapachula*")
+            appendLine(strings["share_vitals_header"])
             items.forEach { l ->
                 val valorStr = if (l.tipo == TipoSignoVital.PRESION && l.valorSecundario != null) {
                     "${l.valorPrincipal.toInt()}/${l.valorSecundario.toInt()} ${l.tipo.unidad}"
                 } else {
                     "${l.valorPrincipal} ${l.tipo.unidad}"
                 }
-                val sem = evaluarSemaforo(l).etiqueta
-                appendLine("• ${fmt.format(Date(l.timestampMs))} [${l.perfil}] ${l.tipo.etiqueta}: $valorStr ($sem)")
+                val sem = strings.semaforoVital(evaluarSemaforo(l))
+                appendLine("• ${fmt.format(Date(l.timestampMs))} [${strings.perfilNombre(l.perfil)}] ${strings.tipoSignoVital(l.tipo)}: $valorStr ($sem)")
             }
         }.trim()
     }

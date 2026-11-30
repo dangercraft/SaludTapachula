@@ -1,7 +1,6 @@
 package com.tapachula.salud.presentation.navigation
 
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.ui.Modifier
 import androidx.navigation.NavGraph.Companion.findStartDestination
 import androidx.navigation.NavHostController
@@ -10,12 +9,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.tapachula.salud.data.alarms.MedicationAlarmManager
+import com.tapachula.salud.data.i18n.LanguagePackManager
 import com.tapachula.salud.data.local.UserHealthPrefsManager
 import com.tapachula.salud.data.repository.SaludTapachulaRepository
 import com.tapachula.salud.data.update.AppUpdateManager
 import com.tapachula.salud.presentation.centros.CentrosSaludScreen
 import com.tapachula.salud.presentation.citas.CitasMedicasScreen
 import com.tapachula.salud.presentation.emergencias.EmergenciasScreen
+import com.tapachula.salud.presentation.idioma.LanguagePickerScreen
 import com.tapachula.salud.presentation.inicio.InicioScreen
 import com.tapachula.salud.presentation.mapa.MapaSaludScreen
 import com.tapachula.salud.presentation.medicinas.MedicinasAlarmasScreen
@@ -59,6 +60,7 @@ fun navigateToTopLevelTab(navController: NavHostController, route: String) {
 fun AppNavHost(
     navController: NavHostController,
     repository: SaludTapachulaRepository,
+    languagePackManager: LanguagePackManager,
     updateManager: AppUpdateManager,
     userHealthPrefsManager: UserHealthPrefsManager,
     medicationAlarmManager: MedicationAlarmManager,
@@ -155,6 +157,7 @@ fun AppNavHost(
         composable(Screen.Perfil.route) {
             PerfilScreen(
                 repository = repository,
+                languagePackManager = languagePackManager,
                 updateManager = updateManager,
                 userHealthPrefsManager = userHealthPrefsManager,
                 isDarkMode = isDarkMode,
@@ -164,9 +167,25 @@ fun AppNavHost(
                         launchSingleTop = true
                     }
                 },
+                onOpenIdiomas = {
+                    navController.navigate(Screen.Idiomas.route) {
+                        launchSingleTop = true
+                    }
+                },
                 onVolver = {
                     if (!navController.popBackStack()) {
                         navigateToTopLevelTab(navController, Screen.Inicio.route)
+                    }
+                }
+            )
+        }
+
+        composable(Screen.Idiomas.route) {
+            LanguagePickerScreen(
+                languagePackManager = languagePackManager,
+                onVolver = {
+                    if (!navController.popBackStack()) {
+                        navigateToTopLevelTab(navController, Screen.Perfil.route)
                     }
                 }
             )

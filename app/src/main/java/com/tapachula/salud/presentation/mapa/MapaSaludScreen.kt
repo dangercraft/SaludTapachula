@@ -65,6 +65,7 @@ import com.tapachula.salud.domain.model.CentroSalud
 import com.tapachula.salud.domain.model.TipoCentro
 import com.tapachula.salud.presentation.centros.PillFilterItem
 import com.tapachula.salud.presentation.theme.LocalAppExtraColors
+import com.tapachula.salud.presentation.theme.LocalAppStrings
 import com.tapachula.salud.util.CentroActionsHelper
 import com.tapachula.salud.util.EstadoHorario
 import org.osmdroid.tileprovider.tilesource.TileSourceFactory
@@ -84,6 +85,7 @@ fun MapaSaludScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     val extraColors = LocalAppExtraColors.current
+    val strings = LocalAppStrings.current
 
     val todosLosCentros by repository.centrosFlow.collectAsState()
     val favoritosIds by userHealthPrefsManager.favoritosIds.collectAsState()
@@ -102,7 +104,6 @@ fun MapaSaludScreen(
     var mapViewRef by remember { mutableStateOf<MapView?>(null) }
     var locationOverlayRef by remember { mutableStateOf<MyLocationNewOverlay?>(null) }
 
-    // Centro sugerido: Tapachula Centro (14.9056, -92.2636), zoom 13.2
     val tapachulaCentro = remember { GeoPoint(14.9056, -92.2636) }
 
     val centrosMostrados = remember(todosLosCentros, categoriaFiltro, solo24h, soloFavoritos, favoritosIds) {
@@ -142,7 +143,6 @@ fun MapaSaludScreen(
         }
     }
 
-    // Manejo seguro del ciclo de vida del MapView (sin onDetach prematuro durante transiciones)
     DisposableEffect(lifecycleOwner) {
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
@@ -157,7 +157,6 @@ fun MapaSaludScreen(
         }
     }
 
-    // Centrar en clínica seleccionada al navegar desde Centros
     LaunchedEffect(centroInicialId, mapViewRef) {
         if (centroInicialId != null && mapViewRef != null) {
             val centro = todosLosCentros.find { it.id == centroInicialId }
@@ -178,7 +177,6 @@ fun MapaSaludScreen(
             modifier = Modifier.fillMaxSize(),
             factory = { ctx ->
                 MapView(ctx).apply {
-                    // Evita que onDetachedFromWindow() destruya mRepository en transiciones de Compose/Navigation
                     setDestroyMode(false)
                     setTileSource(TileSourceFactory.MAPNIK)
                     setMultiTouchControls(true)
@@ -210,8 +208,8 @@ fun MapaSaludScreen(
                 mapView.onDetach()
             },
             update = { mapView ->
-                val idsRenderizados = centrosMostrados.map { it.id }
-                if (mapView.tag == idsRenderizados) return@AndroidView
+                val tagKey = Pair(strings.languageCode, centrosMostrados.map { it.id })
+                if (mapView.tag == tagKey) return@AndroidView
 
                 val marcadoresAntiguos = mapView.overlays.filterIsInstance<Marker>()
                 mapView.overlays.removeAll(marcadoresAntiguos.toSet())
@@ -221,7 +219,7 @@ fun MapaSaludScreen(
                         setInfoWindow(null)
                         position = GeoPoint(centro.latitud, centro.longitud)
                         title = centro.nombre
-                        subDescription = "${centro.tipo.etiqueta} · ${centro.localidad}"
+                        subDescription = "${strings.tipoCentro(centro.tipo)} · ${strings.tr(centro.localidad)}"
                         setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
 
                         val colorInt = (centro.tipo.colorHex and 0xFFFFFFFFL).toInt()
@@ -240,12 +238,11 @@ fun MapaSaludScreen(
                     }
                     mapView.overlays.add(marker)
                 }
-                mapView.tag = idsRenderizados
+                mapView.tag = tagKey
                 mapView.invalidate()
             }
         )
 
-        // Barra flotante de filtros tipo pill
         Surface(
             modifier = Modifier
                 .fillMaxWidth()
@@ -260,7 +257,7 @@ fun MapaSaludScreen(
             ) {
                 item {
                     PillFilterItem(
-                        label = "Todos (${todosLosCentros.size})",
+                        label = strings.fmt("filter_todos_count", todosLosCentros.size),
                         selected = categoriaFiltro == null && !solo24h && !soloFavoritos,
                         onClick = {
                             categoriaFiltro = null
@@ -271,21 +268,21 @@ fun MapaSaludScreen(
                 }
                 item {
                     PillFilterItem(
-                        label = "Solo 24h",
+                        label = strings["filter_solo_24h"],
                         selected = solo24h,
                         onClick = { solo24h = !solo24h }
                     )
                 }
                 item {
                     PillFilterItem(
-                        label = "Favoritos",
+                        label = strings["filter_favoritos"],
                         selected = soloFavoritos,
                         onClick = { soloFavoritos = !soloFavoritos }
                     )
                 }
                 items(TipoCentro.values()) { tipo ->
                     PillFilterItem(
-                        label = tipo.etiqueta,
+                        label = strings.tipoCentro(tipo),
                         selected = categoriaFiltro == tipo,
                         onClick = {
                             categoriaFiltro = if (categoriaFiltro == tipo) null else tipo
@@ -295,7 +292,6 @@ fun MapaSaludScreen(
             }
         }
 
-        // Botones flotantes GPS, Centrar y Pre-carga Offline
         Column(
             modifier = Modifier
                 .align(Alignment.TopEnd)
@@ -329,7 +325,7 @@ fun MapaSaludScreen(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary
             ) {
-                Icon(Icons.Rounded.MyLocation, contentDescription = "Mi Ubicación")
+                Icon(Icons.Rounded.MyLocation, contentDescription = strings["cd_mi_ubicacion"])
             }
 
             SmallFloatingActionButton(
@@ -341,11 +337,10 @@ fun MapaSaludScreen(
                 containerColor = MaterialTheme.colorScheme.surface,
                 contentColor = MaterialTheme.colorScheme.onSurface
             ) {
-                Icon(Icons.Rounded.Place, contentDescription = "Centrar en Tapachula")
+                Icon(Icons.Rounded.Place, contentDescription = strings["cd_centrar_tapachula"])
             }
         }
 
-        // Tarjeta emergente inferior del centro seleccionado
         if (centroSeleccionado != null) {
             val centro = centroSeleccionado!!
             val tipoColor = Color(centro.tipo.colorHex)
@@ -382,7 +377,7 @@ fun MapaSaludScreen(
                                 shape = RoundedCornerShape(999.dp)
                             ) {
                                 Text(
-                                    text = centro.tipo.etiqueta,
+                                    text = strings.tipoCentro(centro.tipo),
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = tipoColor,
@@ -395,7 +390,7 @@ fun MapaSaludScreen(
                                     shape = RoundedCornerShape(999.dp)
                                 ) {
                                     Text(
-                                        text = estadoHorario.etiqueta,
+                                        text = strings.estadoHorario(estadoHorario),
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = if (estadoHorario == EstadoHorario.CERRADO) {
@@ -409,7 +404,7 @@ fun MapaSaludScreen(
                             }
                             if (distanciaKm != null) {
                                 Text(
-                                    text = CentroActionsHelper.formatearDistancia(distanciaKm),
+                                    text = CentroActionsHelper.formatearDistancia(distanciaKm, strings),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.Bold
@@ -424,7 +419,7 @@ fun MapaSaludScreen(
                             ) {
                                 Icon(
                                     imageVector = if (esFavorito) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                                    contentDescription = "Favorito",
+                                    contentDescription = strings["cd_favorite"],
                                     tint = if (esFavorito) Color(0xFFF59E0BL) else MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(19.dp)
                                 )
@@ -435,7 +430,7 @@ fun MapaSaludScreen(
                             ) {
                                 Icon(
                                     Icons.Rounded.Close,
-                                    contentDescription = "Cerrar",
+                                    contentDescription = strings["cd_close"],
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
@@ -454,7 +449,7 @@ fun MapaSaludScreen(
                     Spacer(Modifier.height(4.dp))
 
                     Text(
-                        text = "${centro.localidad} · ${centro.direccion}",
+                        text = "${strings.tr(centro.localidad)} · ${centro.direccion}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -462,7 +457,7 @@ fun MapaSaludScreen(
                     Spacer(Modifier.height(4.dp))
 
                     Text(
-                        text = centro.horario,
+                        text = strings.tr(centro.horario),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.secondary,
                         fontWeight = FontWeight.SemiBold
@@ -486,7 +481,7 @@ fun MapaSaludScreen(
                             ) {
                                 Icon(Icons.Rounded.Call, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(5.dp))
-                                Text("Llamar", fontWeight = FontWeight.Bold)
+                                Text(strings["btn_llamar"], fontWeight = FontWeight.Bold)
                             }
                         }
 
@@ -501,16 +496,16 @@ fun MapaSaludScreen(
                         ) {
                             Icon(Icons.Rounded.Directions, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(5.dp))
-                            Text("Cómo llegar", fontWeight = FontWeight.SemiBold)
+                            Text(strings["btn_como_llegar"], fontWeight = FontWeight.SemiBold)
                         }
 
                         IconButton(
-                            onClick = { CentroActionsHelper.compartirCentro(context, centro) },
+                            onClick = { CentroActionsHelper.compartirCentro(context, centro, strings) },
                             modifier = Modifier.size(46.dp)
                         ) {
                             Icon(
                                 Icons.Rounded.Share,
-                                contentDescription = "Compartir unidad",
+                                contentDescription = strings["cd_compartir_unidad"],
                                 tint = MaterialTheme.colorScheme.primary
                             )
                         }

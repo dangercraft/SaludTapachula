@@ -40,7 +40,6 @@ import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Directions
 import androidx.compose.material.icons.rounded.Flag
-import androidx.compose.material.icons.rounded.LocalHospital
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.Phone
@@ -78,14 +77,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import kotlinx.coroutines.delay
 import com.tapachula.salud.data.local.UserHealthPrefsManager
 import com.tapachula.salud.data.repository.SaludTapachulaRepository
 import com.tapachula.salud.domain.model.CentroSalud
 import com.tapachula.salud.domain.model.TipoCentro
 import com.tapachula.salud.presentation.theme.LocalAppExtraColors
+import com.tapachula.salud.presentation.theme.LocalAppStrings
 import com.tapachula.salud.util.CentroActionsHelper
 import com.tapachula.salud.util.EstadoHorario
+import kotlinx.coroutines.delay
 
 @Composable
 fun CentrosSaludScreen(
@@ -96,6 +96,7 @@ fun CentrosSaludScreen(
 ) {
     val context = LocalContext.current
     val extraColors = LocalAppExtraColors.current
+    val strings = LocalAppStrings.current
     val centros by repository.centrosFlow.collectAsState()
     val favoritosIds by userHealthPrefsManager.favoritosIds.collectAsState()
 
@@ -152,7 +153,8 @@ fun CentrosSaludScreen(
         solo24h,
         soloFavoritos,
         favoritosIds,
-        ordenarPorCercania
+        ordenarPorCercania,
+        strings
     ) {
         val query = CentroActionsHelper.normalizarTexto(textoBusqueda.trim())
         val filtrados = centrosConDistancia.filter { (centro, _) ->
@@ -161,7 +163,7 @@ fun CentrosSaludScreen(
                     CentroActionsHelper.normalizarTexto(centro.horario).contains("24 horas")
             val coincideFav = !soloFavoritos || favoritosIds.contains(centro.id)
             val coincideTexto = query.isBlank() ||
-                    CentroActionsHelper.coincidePorSintomaOServicio(centro, query)
+                    CentroActionsHelper.coincidePorSintomaOServicio(centro, query, strings)
             coincideCategoria && coincide24h && coincideFav && coincideTexto
         }
         if (ordenarPorCercania && userLocation != null) {
@@ -176,14 +178,13 @@ fun CentrosSaludScreen(
             .fillMaxSize()
             .padding(horizontal = 16.dp, vertical = 8.dp)
     ) {
-        // Buscador minimalista estilo Apple / Google
         OutlinedTextField(
             value = textoBusqueda,
             onValueChange = { textoBusqueda = it },
             modifier = Modifier.fillMaxWidth(),
             placeholder = {
                 Text(
-                    "Buscar clínica, farmacia, síntoma o servicio...",
+                    strings["search_centros_placeholder"],
                     style = MaterialTheme.typography.bodyMedium
                 )
             },
@@ -197,7 +198,7 @@ fun CentrosSaludScreen(
             trailingIcon = {
                 if (textoBusqueda.isNotEmpty()) {
                     IconButton(onClick = { textoBusqueda = "" }) {
-                        Icon(Icons.Rounded.Clear, contentDescription = "Limpiar")
+                        Icon(Icons.Rounded.Clear, contentDescription = strings["cd_clear"])
                     }
                 }
             },
@@ -213,14 +214,13 @@ fun CentrosSaludScreen(
 
         Spacer(Modifier.height(10.dp))
 
-        // Píldoras de filtro rápido + categorías
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             contentPadding = PaddingValues(vertical = 2.dp)
         ) {
             item {
                 PillFilterItem(
-                    label = "Todos (${centros.size})",
+                    label = strings.fmt("filter_todos_count", centros.size),
                     selected = categoriaSeleccionada == null && !solo24h && !soloFavoritos,
                     onClick = {
                         categoriaSeleccionada = null
@@ -231,7 +231,7 @@ fun CentrosSaludScreen(
             }
             item {
                 PillFilterItem(
-                    label = "Más cercanos",
+                    label = strings["filter_mas_cercanos"],
                     selected = ordenarPorCercania,
                     onClick = {
                         if (ordenarPorCercania) {
@@ -252,21 +252,21 @@ fun CentrosSaludScreen(
             }
             item {
                 PillFilterItem(
-                    label = "Solo 24h",
+                    label = strings["filter_solo_24h"],
                     selected = solo24h,
                     onClick = { solo24h = !solo24h }
                 )
             }
             item {
                 PillFilterItem(
-                    label = "Favoritos (${favoritosIds.size})",
+                    label = strings.fmt("filter_favoritos_count", favoritosIds.size),
                     selected = soloFavoritos,
                     onClick = { soloFavoritos = !soloFavoritos }
                 )
             }
             items(TipoCentro.values()) { tipo ->
                 PillFilterItem(
-                    label = tipo.etiqueta,
+                    label = strings.tipoCentro(tipo),
                     selected = categoriaSeleccionada == tipo,
                     onClick = {
                         categoriaSeleccionada = if (categoriaSeleccionada == tipo) null else tipo
@@ -298,7 +298,7 @@ fun CentrosSaludScreen(
                     )
                     Spacer(Modifier.height(10.dp))
                     Text(
-                        text = "Buscando unidades médicas en Tapachula...",
+                        text = strings["searching_centros"],
                         style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.SemiBold
@@ -323,8 +323,8 @@ fun CentrosSaludScreen(
                     if (textoBusqueda.isNotBlank() || categoriaSeleccionada != null || solo24h || soloFavoritos || ordenarPorCercania) {
                         item(key = "header_resultados") {
                             Text(
-                                text = "${centrosFiltrados.size} unidades médicas encontradas" +
-                                        if (ordenarPorCercania) " · ordenadas por cercanía" else "",
+                                text = strings.fmt("resultados_unidades", centrosFiltrados.size) +
+                                        if (ordenarPorCercania) strings["resultados_cercania"] else "",
                                 style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp)
@@ -342,7 +342,7 @@ fun CentrosSaludScreen(
                             onLlamarAlt = { centro.telefonoAlternativo?.let { CentroActionsHelper.llamar(context, it) } },
                             onVerEnMapa = { onVerEnMapa(centro.id) },
                             onComoLlegar = { CentroActionsHelper.comoLlegar(context, centro) },
-                            onCompartir = { CentroActionsHelper.compartirCentro(context, centro) },
+                            onCompartir = { CentroActionsHelper.compartirCentro(context, centro, strings) },
                             onReportar = { centroAReportar = centro },
                             onAbrirWeb = { centro.enlaceCitasWeb?.let { CentroActionsHelper.abrirEnlace(context, it) } }
                         )
@@ -357,7 +357,7 @@ fun CentrosSaludScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Text(
-                                    text = "No se encontraron unidades médicas con ese filtro.",
+                                    text = strings["empty_centros"],
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     style = MaterialTheme.typography.bodyMedium
                                 )
@@ -374,7 +374,7 @@ fun CentrosSaludScreen(
             centro = centroAReportar!!,
             onDismiss = { centroAReportar = null },
             onEnviar = { motivo, detalle ->
-                CentroActionsHelper.reportarCambioCentro(context, centroAReportar!!, motivo, detalle)
+                CentroActionsHelper.reportarCambioCentro(context, centroAReportar!!, motivo, detalle, strings)
                 centroAReportar = null
             }
         )
@@ -387,13 +387,19 @@ private fun DialogoReportarCambioCentro(
     onDismiss: () -> Unit,
     onEnviar: (String, String) -> Unit
 ) {
-    val motivos = listOf("Teléfono cambió", "Horario desactualizado", "Cerrado o se mudó", "Otro dato")
-    var motivoSeleccionado by remember { mutableStateOf(motivos.first()) }
+    val strings = LocalAppStrings.current
+    val motivos = listOf(
+        strings["reportar_motivo_1"],
+        strings["reportar_motivo_2"],
+        strings["reportar_motivo_3"],
+        strings["reportar_motivo_4"]
+    )
+    var motivoSeleccionado by remember(strings) { mutableStateOf(motivos.first()) }
     var detalle by remember { mutableStateOf("") }
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Reportar cambio de datos", fontWeight = FontWeight.Bold) },
+        title = { Text(strings["reportar_titulo"], fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 Text(
@@ -413,7 +419,7 @@ private fun DialogoReportarCambioCentro(
                 OutlinedTextField(
                     value = detalle,
                     onValueChange = { detalle = it },
-                    label = { Text("¿Cuál es el dato correcto? (opcional)") },
+                    label = { Text(strings["reportar_detalle_label"]) },
                     shape = RoundedCornerShape(12.dp),
                     modifier = Modifier.fillMaxWidth()
                 )
@@ -421,11 +427,11 @@ private fun DialogoReportarCambioCentro(
         },
         confirmButton = {
             Button(onClick = { onEnviar(motivoSeleccionado, detalle) }) {
-                Text("Enviar reporte")
+                Text(strings["reportar_enviar_btn"])
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar") }
+            TextButton(onClick = onDismiss) { Text(strings["btn_cancelar"]) }
         }
     )
 }
@@ -536,6 +542,7 @@ private fun TarjetaCentroSalud(
     onAbrirWeb: () -> Unit
 ) {
     val extraColors = LocalAppExtraColors.current
+    val strings = LocalAppStrings.current
     val tipoColor = Color(centro.tipo.colorHex)
     val estadoHorario = remember(centro.horario, centro.esUrgencias24h) {
         CentroActionsHelper.evaluarEstadoHorario(centro)
@@ -563,7 +570,7 @@ private fun TarjetaCentroSalud(
                         shape = RoundedCornerShape(999.dp)
                     ) {
                         Text(
-                            text = centro.tipo.etiqueta,
+                            text = strings.tipoCentro(centro.tipo),
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                             style = MaterialTheme.typography.labelSmall,
                             color = tipoColor,
@@ -583,7 +590,7 @@ private fun TarjetaCentroSalud(
                             shape = RoundedCornerShape(999.dp)
                         ) {
                             Text(
-                                text = estadoHorario.etiqueta,
+                                text = strings.estadoHorario(estadoHorario),
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = badgeColor,
@@ -600,7 +607,7 @@ private fun TarjetaCentroSalud(
                             shape = RoundedCornerShape(999.dp)
                         ) {
                             Text(
-                                text = CentroActionsHelper.formatearDistancia(distanciaKm),
+                                text = CentroActionsHelper.formatearDistancia(distanciaKm, strings),
                                 modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                                 style = MaterialTheme.typography.labelSmall,
                                 color = MaterialTheme.colorScheme.primary,
@@ -614,7 +621,7 @@ private fun TarjetaCentroSalud(
                     ) {
                         Icon(
                             imageVector = if (esFavorito) Icons.Rounded.Star else Icons.Rounded.StarBorder,
-                            contentDescription = if (esFavorito) "Quitar favorito" else "Guardar favorito",
+                            contentDescription = if (esFavorito) strings["cd_quitar_fav"] else strings["cd_guardar_fav"],
                             tint = if (esFavorito) Color(0xFFF59E0BL) else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp)
                         )
@@ -643,7 +650,7 @@ private fun TarjetaCentroSalud(
                 Spacer(Modifier.width(6.dp))
                 Column {
                     Text(
-                        text = centro.localidad,
+                        text = strings.tr(centro.localidad),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface
@@ -667,7 +674,7 @@ private fun TarjetaCentroSalud(
                 )
                 Spacer(Modifier.width(6.dp))
                 Text(
-                    text = centro.horario,
+                    text = strings.tr(centro.horario),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
@@ -676,7 +683,7 @@ private fun TarjetaCentroSalud(
             Spacer(Modifier.height(12.dp))
 
             Text(
-                text = "Servicios principales",
+                text = strings["servicios_principales_card"],
                 style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurface,
                 fontWeight = FontWeight.Bold
@@ -694,7 +701,7 @@ private fun TarjetaCentroSalud(
                         style = MaterialTheme.typography.bodySmall
                     )
                     Text(
-                        text = servicio,
+                        text = strings.tr(servicio),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -722,7 +729,7 @@ private fun TarjetaCentroSalud(
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            text = "Línea alternativa: ${centro.telefonoAlternativo}",
+                            text = strings.fmt("linea_alternativa", centro.telefonoAlternativo),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurface
                         )
@@ -747,7 +754,7 @@ private fun TarjetaCentroSalud(
                     ) {
                         Icon(Icons.Rounded.Call, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Llamar", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                        Text(strings["btn_llamar"], style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -761,7 +768,7 @@ private fun TarjetaCentroSalud(
                 ) {
                     Icon(Icons.Rounded.Map, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
-                    Text("En Mapa", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+                    Text(strings["btn_en_mapa"], style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
                 }
 
                 if (centro.enlaceCitasWeb != null) {
@@ -773,7 +780,7 @@ private fun TarjetaCentroSalud(
                     ) {
                         Icon(
                             Icons.AutoMirrored.Rounded.OpenInNew,
-                            contentDescription = "Abrir portal web",
+                            contentDescription = strings["cd_abrir_web"],
                             modifier = Modifier.size(18.dp)
                         )
                     }
@@ -795,7 +802,7 @@ private fun TarjetaCentroSalud(
                 ) {
                     Icon(Icons.Rounded.Directions, contentDescription = null, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Cómo llegar", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                    Text(strings["btn_como_llegar"], style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
                 }
 
                 FilledTonalButton(
@@ -806,7 +813,7 @@ private fun TarjetaCentroSalud(
                 ) {
                     Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Compartir", style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                    Text(strings["btn_compartir"], style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
                 }
 
                 IconButton(
@@ -815,7 +822,7 @@ private fun TarjetaCentroSalud(
                 ) {
                     Icon(
                         Icons.Rounded.Flag,
-                        contentDescription = "Reportar cambio de datos",
+                        contentDescription = strings["cd_reportar_cambio"],
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(17.dp)
                     )
