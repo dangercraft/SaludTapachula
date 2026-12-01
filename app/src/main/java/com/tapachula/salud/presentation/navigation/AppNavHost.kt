@@ -143,6 +143,9 @@ fun AppNavHost(
                 userHealthPrefsManager = userHealthPrefsManager,
                 consultaInicial = q,
                 soloAbiertosInicial = openNow,
+                onOpenTriaje = {
+                    navController.navigate(Screen.Triaje.route) { launchSingleTop = true }
+                },
                 onVerEnMapa = { centroId ->
                     navController.navigate("mapa?centroId=$centroId") {
                         launchSingleTop = true

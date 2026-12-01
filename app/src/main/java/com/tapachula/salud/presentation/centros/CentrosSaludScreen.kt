@@ -42,6 +42,7 @@ import androidx.compose.material.icons.rounded.Directions
 import androidx.compose.material.icons.rounded.Flag
 import androidx.compose.material.icons.rounded.LocationOn
 import androidx.compose.material.icons.rounded.Map
+import androidx.compose.material.icons.rounded.MedicalServices
 import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
@@ -92,6 +93,7 @@ fun CentrosSaludScreen(
     repository: SaludTapachulaRepository,
     userHealthPrefsManager: UserHealthPrefsManager,
     onVerEnMapa: (String) -> Unit,
+    onOpenTriaje: () -> Unit = {},
     consultaInicial: String = "",
     soloAbiertosInicial: Boolean = false,
     modifier: Modifier = Modifier
@@ -220,6 +222,38 @@ fun CentrosSaludScreen(
         )
 
         Spacer(Modifier.height(10.dp))
+
+        if (textoBusqueda.trim().length >= 2 && CentroActionsHelper.esBusquedaDeSintoma(textoBusqueda)) {
+            Surface(
+                onClick = onOpenTriaje,
+                shape = RoundedCornerShape(14.dp),
+                color = Color(0xFFD97706).copy(alpha = 0.12f),
+                border = BorderStroke(0.75.dp, Color(0xFFD97706).copy(alpha = 0.35f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
+                ) {
+                    Icon(Icons.Rounded.MedicalServices, null, tint = Color(0xFFD97706), modifier = Modifier.size(20.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Column(modifier = Modifier.weight(1f)) {
+                        Text(
+                            text = strings["search_symptom_banner_title"],
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFFD97706)
+                        )
+                        Text(
+                            text = strings["search_symptom_banner_sub"],
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+            Spacer(Modifier.height(8.dp))
+        }
 
         LazyRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp),

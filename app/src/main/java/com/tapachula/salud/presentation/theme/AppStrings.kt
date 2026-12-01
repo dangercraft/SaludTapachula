@@ -760,7 +760,15 @@ val BaseStringsEs: LinkedHashMap<String, String> = linkedMapOf(
     "misalud_settings_sub" to "Idiomas, tema oscuro, letra grande, respaldo JSON y actualizaciones",
     "perfil_sec_general" to "Idioma y Actualizaciones",
     "perfil_sec_health" to "Expediente Médico y Dispositivos",
-    "perfil_sec_backup" to "Respaldo y Datos Locales"
+    "perfil_sec_backup" to "Respaldo y Datos Locales",
+
+    // v1.8.1 — Búsqueda en vivo por síntomas
+    "search_btn_go" to "Buscar",
+    "search_symptom_banner_title" to "Síntoma detectado · Abrir Triaje Rápido",
+    "search_symptom_banner_sub" to "Toca aquí para orientación inmediata según la urgencia",
+    "search_live_found_count" to "Centros recomendados ({0})",
+    "search_live_see_all" to "Ver los {0} resultados en Centros",
+    "search_live_empty" to "No hubo coincidencia exacta; intenta con el síntoma (ej. fiebre, tos, dolor de cabeza, farmacia)."
 )
 
 val StringsEs = AppStrings(

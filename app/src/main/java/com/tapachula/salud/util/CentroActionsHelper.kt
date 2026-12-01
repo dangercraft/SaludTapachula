@@ -175,36 +175,223 @@ object CentroActionsHelper {
         runCatching { context.startActivity(chooser) }
     }
 
+    private val STOPWORDS_BUSQUEDA = setOf(
+        "de", "la", "el", "los", "las", "un", "una", "unos", "unas", "y", "o", "en",
+        "con", "por", "para", "del", "al", "me", "mi", "mis", "se", "su", "tengo",
+        "siento", "duele", "duelen", "dolor", "mucho", "mucha", "muy", "poco", "algo",
+        "the", "my", "have", "has", "feel", "feeling", "with", "and", "or", "in", "for", "of", "a", "an"
+    )
+
+    /**
+     * Mapa completo de síntomas y necesidades cotidianas (español + inglés) -> palabras clave REALES
+     * presentes en los 32 centros médicos de SaludTapachulaRepository.
+     */
+    private val MAPA_SINTOMAS_SERVICIOS: List<Pair<List<String>, List<String>>> = listOf(
+        // 1. Urgencias vitales, pecho, corazón, accidentes, fracturas, heridas, sangrado
+        listOf(
+            "pecho", "infarto", "corazon", "taquicardia", "palpitacion", "desmayo", "inconsciente",
+            "accidente", "choque", "atropell", "fractura", "hueso", "roto", "golpe", "caida",
+            "herida", "cortada", "sangrado", "hemorragia", "sutura", "puntada", "trauma",
+            "convulsion", "epilepsia", "ahogo", "atragant", "asfixia", "falta de aire", "no puedo respirar",
+            "emergency", "accident", "heart", "chest", "stroke", "bleeding", "fracture", "broken",
+            "faint", "seizure", "choking", "breath", "red cross", "ambulancia", "ambulance"
+        ) to listOf("urgencias", "hospital", "cirugia", "traumatologia", "cruz roja", "ambulancias", "quirofano", "primeros auxilios"),
+
+        // 2. Dengue, fiebre, temperatura, deshidratación, golpe de calor, Zika, Chikungunya
+        listOf(
+            "dengue", "fiebre", "calentura", "temperatura", "escalofrio", "cuerpo cortado",
+            "detras de los ojos", "zika", "chikungunya", "paludismo", "malaria", "mosquito",
+            "suero", "deshidratacion", "golpe de calor", "insolacion", "calor", "bochorno",
+            "fever", "chills", "heatstroke", "dehydration", "temperature"
+        ) to listOf("dengue", "vida suero", "urgencias", "consulta medica", "medicina general", "primer nivel", "farmacia", "hospital"),
+
+        // 3. Respiratorio: tos, gripe, catarro, garganta, anginas, asma, COVID, influenza, oído, congestión
+        listOf(
+            "tos", "gripe", "gripa", "resfriado", "catarro", "mocos", "congestion", "flujo nasal",
+            "garganta", "anginas", "amigdal", "ronquera", "sinusitis", "bronquitis", "neumonia",
+            "asma", "silbido", "covid", "influenza", "coronavirus", "oido", "oreja", "otitis",
+            "cough", "cold", "flu", "sore throat", "throat", "asthma", "earache", "ear", "sinus"
+        ) to listOf("consulta medica", "medicina general", "medicina familiar", "primer contacto", "urgencias", "farmacia", "consultorio"),
+
+        // 4. Dolor de cabeza, migraña, mareo, vértigo, neurológico
+        listOf(
+            "cabeza", "migrana", "jaqueca", "mareo", "vertigo", "zumbido", "vista borrosa",
+            "entumecimiento", "hormigueo", "paralisis", "neurolog", "insomnio",
+            "headache", "migraine", "dizzy", "dizziness", "vertigo", "numbness"
+        ) to listOf("urgencias", "consulta medica", "medicina interna", "medicina general", "neurocirugia", "especialidades", "hospital"),
+
+        // 5. Estómago, diarrea, vómito, náuseas, gastritis, colitis, intoxicación, abdomen
+        listOf(
+            "estomago", "panza", "abdomen", "abdominal", "vientre", "diarrea", "vomito", "nausea",
+            "gastritis", "colitis", "agruras", "acidez", "reflujo", "estreñimiento", "estrenimiento",
+            "intoxicacion", "empacho", "colico", "apendic", "higado", "vesicula",
+            "stomach", "diarrhea", "vomit", "nausea", "belly", "abdominal", "gastritis", "food poisoning"
+        ) to listOf("consulta medica", "medicina general", "vida suero", "urgencias", "cirugia", "farmacia", "primer contacto"),
+
+        // 6. Picadura de alacrán, serpiente, insecto, quemaduras, curaciones
+        listOf(
+            "alacran", "escorpion", "serpiente", "vibora", "arana", "araña", "picadura", "mordedura",
+            "abeja", "avispa", "veneno", "faboterapico", "quemadura", "ampolla", "curacion", "venda",
+            "scorpion", "snake", "bite", "sting", "burn", "wound", "dressing"
+        ) to listOf("urgencias", "hospital", "curaciones", "primeros auxilios", "cruz roja", "centro de salud"),
+
+        // 7. Embarazo, parto, ginecología, control prenatal, menstruación
+        listOf(
+            "embarazo", "embarazada", "parto", "contracciones", "bebe", "prenatal", "gineco",
+            "obstetric", "menstruacion", "regla", "preeclampsia", "mastografia", "papanicolaou",
+            "planificacion", "anticonceptiv", "maternidad",
+            "pregnant", "pregnancy", "maternity", "baby", "obgyn", "prenatal", "labor"
+        ) to listOf("ginecologia", "obstetricia", "materno", "prenatal", "maternidad", "neonatologia", "embarazo", "reproductiva"),
+
+        // 8. Pediatría, niños, recién nacidos, control de niño sano
+        listOf(
+            "pediatra", "pediatria", "nino", "niño", "nina", "niña", "infantil", "hijo", "hija",
+            "recien nacido", "lactante", "pañal", "panal",
+            "pediatric", "pediatrician", "child", "children", "kid", "infant", "newborn"
+        ) to listOf("pediatria", "nino sano", "materno-infantil", "neonatologia", "vacunacion", "consulta medica", "hospital"),
+
+        // 9. Diabetes, glucosa, azúcar, presión arterial, hipertensión
+        listOf(
+            "diabetes", "diabetico", "azucar", "insulina", "glucosa", "hipoglucemia", "hiperglucemia",
+            "presion", "hipertension", "tension", "colesterol", "trigliceridos",
+            "blood pressure", "hypertension", "sugar", "glucose", "insulin"
+        ) to listOf("diabetes", "glucosa", "hipertension", "presion", "medicina interna", "consulta medica", "farmacia", "laboratorio"),
+
+        // 10. Piel, alergias, ronchas, comezón, salpullido, dermatología, hongos
+        listOf(
+            "alergia", "alergico", "roncha", "salpullido", "sarpullido", "comezon", "picazon",
+            "piel", "dermatolog", "hongo", "infeccion piel", "acne", "eczema", "urticaria", "granos",
+            "allergy", "rash", "itch", "hives", "skin", "dermatolog"
+        ) to listOf("consulta medica", "medicina general", "dermocosmetica", "farmacia", "urgencias", "especialidades"),
+
+        // 11. Ojos, conjuntivitis, vista, oftalmología
+        listOf(
+            "ojo", "ojos", "conjuntivitis", "lagaña", "lagana", "vista", "oftalmolog", "ardor ojos",
+            "eye", "eyes", "pink eye", "vision"
+        ) to listOf("consulta medica", "especialidades", "urgencias", "farmacia", "hospital"),
+
+        // 12. Espalda, rodilla, músculos, articulaciones, torceduras, esguinces
+        listOf(
+            "espalda", "lumbar", "cintura", "cuello", "rodilla", "tobillo", "hombro", "muneca", "muñeca",
+            "torcedura", "esguince", "luxacion", "muscular", "calambre", "articulacion", "artritis", "reuma",
+            "back pain", "knee", "ankle", "sprain", "muscle", "joint"
+        ) to listOf("traumatologia", "urgencias", "consulta medica", "medicina general", "hospital", "farmacia"),
+
+        // 13. Orina, riñón, infección urinaria, próstata, urología
+        listOf(
+            "orina", "orinar", "ardor al orinar", "rinon", "riñon", "urinaria", "cistitis", "vejiga",
+            "prostata", "urolog", "piedras", "calculo",
+            "urine", "urinary", "uti", "kidney", "bladder"
+        ) to listOf("consulta medica", "medicina interna", "especialidades", "laboratorio", "urgencias", "hospital"),
+
+        // 14. Salud mental: ansiedad, depresión, estrés, pánico, psicología
+        listOf(
+            "ansiedad", "depresion", "estres", "panico", "tristeza", "nervios", "psicolog", "psiquiatr",
+            "mental", "suicidio", "adiccion", "crisis emocional",
+            "anxiety", "depression", "stress", "panic", "mental", "psycholog"
+        ) to listOf("orientacion", "consulta medica", "medicina familiar", "hospital", "especialidades", "centro de salud"),
+
+        // 15. Muelas, dientes, dental, odontología
+        listOf(
+            "muela", "diente", "dientes", "encia", "encias", "dental", "dentista", "odontolog", "caries",
+            "tooth", "toothache", "dental", "dentist", "gums"
+        ) to listOf("consulta medica", "centro de salud", "clinica", "farmacia", "imss", "issste"),
+
+        // 16. Estudios, rayos X, laboratorio, análisis de sangre, ultrasonido, TAC, resonancia
+        listOf(
+            "rayos x", "radiografia", "placa", "ultrasonido", "ecografia", "tomografia", "tac",
+            "resonancia", "laboratorio", "analisis", "biometria", "sangre", "prueba", "estudio", "electro",
+            "x-ray", "xray", "ultrasound", "scan", "lab", "laboratory", "blood test", "mri", "ct"
+        ) to listOf("laboratorio", "imagenologia", "estudios clinicos", "diagnostico", "tac", "resonancia", "ultrasonido"),
+
+        // 17. Vacunas, inyecciones, cartilla, inmunización
+        listOf(
+            "vacuna", "vacunacion", "inyeccion", "inyecciones", "inmunizacion", "cartilla", "tetanos", "bcg", "vph",
+            "vaccine", "vaccination", "shot", "injection", "immunization"
+        ) to listOf("vacunacion", "vacunas", "inyecciones", "centro de salud", "farmacia", "jurisdiccion"),
+
+        // 18. Farmacia, medicamentos, recetas, genéricos, antibióticos
+        listOf(
+            "farmacia", "medicamento", "medicina", "pastilla", "receta", "generico", "antibiotico",
+            "jarabe", "pomada", "botiquin", "insumo", "domicilio",
+            "pharmacy", "drugstore", "medicine", "prescription", "pills", "antibiotic"
+        ) to listOf("farmacia", "medicamentos", "recetas", "genericos", "superfarmacia"),
+
+        // 19. Mascotas, veterinaria, rabia, esterilización
+        listOf(
+            "esterilizacion", "rabia", "antirrabica", "perro", "gato", "mascota", "animal", "veterinari",
+            "cachorro", "desparasit", "pet", "dog", "cat", "vet", "rabies"
+        ) to listOf("veterinaria", "mascotas", "antirrabica", "perros", "gatos", "salud animal")
+    )
+
+    /** Detecta si la consulta del usuario corresponde a un síntoma clínico para mostrar ayuda contextual de Triaje. */
+    fun esBusquedaDeSintoma(query: String): Boolean {
+        val norm = normalizarTexto(query.trim())
+        if (norm.length < 3) return false
+        if (norm.contains("dolor") || norm.contains("duele") || norm.contains("sintoma") || norm.contains("malestar") || norm.contains("pain")) {
+            return true
+        }
+        // Revisar los primeros 15 grupos (síntomas humanos, excluyendo estudios/vacunas/farmacia/mascotas)
+        return MAPA_SINTOMAS_SERVICIOS.take(15).any { (triggers, _) ->
+            triggers.any { t -> norm.contains(t) }
+        }
+    }
+
     /** Expande términos cotidianos o síntomas (en español, inglés o idioma activo) al catálogo médico. */
     fun coincidePorSintomaOServicio(
         centro: CentroSalud,
         queryNormalizada: String,
         strings: AppStrings = StringsEs
     ): Boolean {
-        val mapaSintomas = listOf(
-            listOf("muela", "diente", "dental", "odontolog", "tooth", "dentist") to listOf("dental", "odontolog", "salud bucal", "clinica"),
-            listOf("embarazo", "parto", "bebe", "gineco", "pregnant", "pregnancy", "maternity", "baby", "obgyn") to listOf("ginecolog", "obstetric", "materno", "perinatal", "embarazo"),
-            listOf("rayos x", "radiografia", "placa", "ultrasonido", "tomografia", "x-ray", "xray", "ultrasound", "scan", "lab") to listOf("rayos x", "ultrasonido", "imagenolog", "laboratorio", "diagnostico"),
-            listOf("vacuna", "inyeccion", "inmunizacion", "vaccine", "shot", "injection") to listOf("vacuna", "inmunizacion", "centro de salud", "veterinari"),
-            listOf("esterilizacion", "rabia", "perro", "gato", "mascota", "animal", "pet", "dog", "cat", "vet", "rabies") to listOf("veterinari", "zoonosis", "mascota", "antirrabic"),
-            listOf("dengue", "fiebre", "suero", "deshidratacion", "fever", "flu", "pharmacy", "drugstore") to listOf("urgencias", "consulta", "farmacia", "vida suero"),
-            listOf("diabetes", "azucar", "insulina", "presion", "hipertension", "blood pressure", "sugar", "glucose") to listOf("cronic", "glucosa", "medicina interna", "farmacia"),
-            listOf("pecho", "infarto", "accidente", "fractura", "herida", "emergency", "accident", "heart", "chest", "trauma", "red cross") to listOf("urgencias", "hospital", "cirugia", "traumatolog", "cruz roja")
-        )
+        val cleanQuery = queryNormalizada.trim()
+        if (cleanQuery.isBlank()) return true
 
         val translatedServices = centro.servicios.joinToString(" ") { strings.tr(it) }
         val haystack = normalizarTexto(
             "${centro.nombre} ${centro.tipo.etiqueta} ${strings.tipoCentro(centro.tipo)} " +
                 "${centro.localidad} ${strings.tr(centro.localidad)} ${centro.direccion} " +
+                "${centro.horario} ${strings.tr(centro.horario)} " +
                 "${centro.servicios.joinToString(" ")} $translatedServices"
         )
-        if (haystack.contains(queryNormalizada)) return true
 
-        val palabrasExtra = mapaSintomas
-            .filter { (triggers, _) -> triggers.any { queryNormalizada.contains(it) } }
+        // 1) Coincidencia directa exacta
+        if (haystack.contains(cleanQuery)) return true
+
+        // 2) Coincidencia multi-palabra (ej. "hospital sur", "farmacia 24", "clinica centro")
+        val tokens = cleanQuery.split(Regex("[\\s,.;:!?¿¡/\\-]+"))
+            .map { it.trim() }
+            .filter { it.length >= 2 && it !in STOPWORDS_BUSQUEDA }
+
+        if (tokens.isNotEmpty() && tokens.all { tok -> haystack.contains(tok) }) {
+            return true
+        }
+
+        // 3) Expansión inteligente por síntomas y necesidades médicas (150+ términos ES/EN)
+        val palabrasExtra = MAPA_SINTOMAS_SERVICIOS
+            .filter { (triggers, _) ->
+                triggers.any { trigger ->
+                    cleanQuery.contains(trigger) || tokens.any { tok ->
+                        tok.length >= 3 && (tok.contains(trigger) || (trigger.length >= 4 && trigger.startsWith(tok)))
+                    }
+                }
+            }
             .flatMap { it.second }
+            .distinct()
 
-        return palabrasExtra.any { haystack.contains(it) }
+        if (palabrasExtra.isNotEmpty()) {
+            return palabrasExtra.any { haystack.contains(it) }
+        }
+
+        // 4) Respaldo amigable para consultas genéricas de malestar ("dolor de ...", "me duele ...", "enfermo")
+        if (cleanQuery.contains("dolor") || cleanQuery.contains("duele") || cleanQuery.contains("malestar") ||
+            cleanQuery.contains("enferm") || cleanQuery.contains("sintoma") || cleanQuery.contains("pain") ||
+            cleanQuery.contains("sick")
+        ) {
+            return listOf("urgencias", "consulta medica", "medicina general", "primer contacto", "hospital")
+                .any { haystack.contains(it) }
+        }
+
+        return false
     }
 
     fun tienePermisoUbicacion(context: Context): Boolean {

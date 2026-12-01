@@ -220,8 +220,20 @@ fun InicioScreen(
                 },
                 trailingIcon = {
                     if (quickQuery.isNotBlank()) {
-                        IconButton(onClick = { quickQuery = "" }) {
-                            Icon(Icons.Rounded.Clear, contentDescription = strings["cd_clear"])
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            IconButton(onClick = {
+                                onBuscarCentros(quickQuery.trim(), false)
+                                quickQuery = ""
+                            }) {
+                                Icon(
+                                    Icons.Rounded.Search,
+                                    contentDescription = strings["search_btn_go"],
+                                    tint = MaterialTheme.colorScheme.primary
+                                )
+                            }
+                            IconButton(onClick = { quickQuery = "" }) {
+                                Icon(Icons.Rounded.Clear, contentDescription = strings["cd_clear"])
+                            }
                         }
                     }
                 },
@@ -241,6 +253,127 @@ fun InicioScreen(
                     unfocusedBorderColor = extraColors.hairlineBorder
                 )
             )
+
+            // RESULTADOS INSTANTÁNEOS EN VIVO AL ESCRIBIR SÍNTOMAS O SERVICIOS EN INICIO
+            val queryTrim = quickQuery.trim()
+            if (queryTrim.length >= 2) {
+                val queryNorm = CentroActionsHelper.normalizarTexto(queryTrim)
+                val matchesEnVivo = remember(centros, queryNorm, strings) {
+                    centros.filter { CentroActionsHelper.coincidePorSintomaOServicio(it, queryNorm, strings) }
+                }
+                val esSintoma = remember(queryNorm) { CentroActionsHelper.esBusquedaDeSintoma(queryNorm) }
+
+                Surface(
+                    shape = RoundedCornerShape(18.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        if (esSintoma) {
+                            Surface(
+                                onClick = { onNavigateTo(Screen.Triaje.route) },
+                                shape = RoundedCornerShape(12.dp),
+                                color = Color(0xFFD97706).copy(alpha = 0.12f),
+                                border = BorderStroke(0.75.dp, Color(0xFFD97706).copy(alpha = 0.35f)),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    modifier = Modifier.padding(10.dp)
+                                ) {
+                                    Icon(Icons.Rounded.MedicalServices, null, tint = Color(0xFFD97706), modifier = Modifier.size(20.dp))
+                                    Spacer(Modifier.width(8.dp))
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = strings["search_symptom_banner_title"],
+                                            style = MaterialTheme.typography.labelMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFFD97706)
+                                        )
+                                        Text(
+                                            text = strings["search_symptom_banner_sub"],
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Color(0xFFD97706))
+                                }
+                            }
+                        }
+
+                        if (matchesEnVivo.isEmpty()) {
+                            Text(
+                                text = strings["search_live_empty"],
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
+                            )
+                        } else {
+                            Text(
+                                text = strings.fmt("search_live_found_count", matchesEnVivo.size),
+                                style = MaterialTheme.typography.labelMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary
+                            )
+                            matchesEnVivo.take(4).forEach { centro ->
+                                Surface(
+                                    onClick = { onVerCentroEnMapa(centro.id) },
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp)
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.LocalHospital,
+                                            null,
+                                            tint = Color(centro.tipo.colorHex),
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(Modifier.width(8.dp))
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = centro.nombre,
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = FontWeight.Bold,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                            Text(
+                                                text = "${strings.estadoHorario(CentroActionsHelper.evaluarEstadoHorario(centro))} · ${strings.tr(centro.localidad)}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                            }
+                            Button(
+                                onClick = {
+                                    onBuscarCentros(queryTrim, false)
+                                    quickQuery = ""
+                                },
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Text(
+                                    text = strings.fmt("search_live_see_all", matchesEnVivo.size),
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+                    }
+                }
+            }
 
             // Chips de acción inmediata en 1 toque
             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
