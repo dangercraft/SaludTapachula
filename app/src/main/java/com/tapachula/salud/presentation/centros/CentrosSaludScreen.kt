@@ -101,6 +101,7 @@ fun CentrosSaludScreen(
     val favoritosIds by userHealthPrefsManager.favoritosIds.collectAsState()
 
     var categoriaSeleccionada by remember { mutableStateOf<TipoCentro?>(null) }
+    var soloAbiertosAhora by remember { mutableStateOf(false) }
     var solo24h by remember { mutableStateOf(false) }
     var soloFavoritos by remember { mutableStateOf(false) }
     var ordenarPorCercania by remember { mutableStateOf(false) }
@@ -124,7 +125,7 @@ fun CentrosSaludScreen(
         }
     }
 
-    LaunchedEffect(categoriaSeleccionada, textoBusqueda, solo24h, soloFavoritos, ordenarPorCercania) {
+    LaunchedEffect(categoriaSeleccionada, textoBusqueda, soloAbiertosAhora, solo24h, soloFavoritos, ordenarPorCercania) {
         if (!hasInteracted) {
             hasInteracted = true
             return@LaunchedEffect
@@ -150,6 +151,7 @@ fun CentrosSaludScreen(
         centrosConDistancia,
         categoriaSeleccionada,
         textoBusqueda,
+        soloAbiertosAhora,
         solo24h,
         soloFavoritos,
         favoritosIds,
@@ -159,12 +161,15 @@ fun CentrosSaludScreen(
         val query = CentroActionsHelper.normalizarTexto(textoBusqueda.trim())
         val filtrados = centrosConDistancia.filter { (centro, _) ->
             val coincideCategoria = categoriaSeleccionada == null || centro.tipo == categoriaSeleccionada
+            val estado = CentroActionsHelper.evaluarEstadoHorario(centro)
+            val coincideAbierto = !soloAbiertosAhora ||
+                    estado == EstadoHorario.ABIERTO_24H || estado == EstadoHorario.ABIERTO
             val coincide24h = !solo24h || centro.esUrgencias24h ||
                     CentroActionsHelper.normalizarTexto(centro.horario).contains("24 horas")
             val coincideFav = !soloFavoritos || favoritosIds.contains(centro.id)
             val coincideTexto = query.isBlank() ||
                     CentroActionsHelper.coincidePorSintomaOServicio(centro, query, strings)
-            coincideCategoria && coincide24h && coincideFav && coincideTexto
+            coincideCategoria && coincideAbierto && coincide24h && coincideFav && coincideTexto
         }
         if (ordenarPorCercania && userLocation != null) {
             filtrados.sortedBy { it.second ?: Double.MAX_VALUE }
@@ -221,12 +226,20 @@ fun CentrosSaludScreen(
             item {
                 PillFilterItem(
                     label = strings.fmt("filter_todos_count", centros.size),
-                    selected = categoriaSeleccionada == null && !solo24h && !soloFavoritos,
+                    selected = categoriaSeleccionada == null && !soloAbiertosAhora && !solo24h && !soloFavoritos,
                     onClick = {
                         categoriaSeleccionada = null
+                        soloAbiertosAhora = false
                         solo24h = false
                         soloFavoritos = false
                     }
+                )
+            }
+            item {
+                PillFilterItem(
+                    label = strings["filter_abierto_ahora"],
+                    selected = soloAbiertosAhora,
+                    onClick = { soloAbiertosAhora = !soloAbiertosAhora }
                 )
             }
             item {

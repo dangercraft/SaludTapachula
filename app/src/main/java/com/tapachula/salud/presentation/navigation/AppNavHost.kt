@@ -9,19 +9,25 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.tapachula.salud.data.alarms.MedicationAlarmManager
+import com.tapachula.salud.data.cartilla.CartillaDigitalManager
+import com.tapachula.salud.data.health.HealthConnectManager
 import com.tapachula.salud.data.i18n.LanguagePackManager
 import com.tapachula.salud.data.local.UserHealthPrefsManager
 import com.tapachula.salud.data.repository.SaludTapachulaRepository
 import com.tapachula.salud.data.update.AppUpdateManager
+import com.tapachula.salud.presentation.cartilla.CartillaDigitalScreen
 import com.tapachula.salud.presentation.centros.CentrosSaludScreen
 import com.tapachula.salud.presentation.citas.CitasMedicasScreen
 import com.tapachula.salud.presentation.emergencias.EmergenciasScreen
+import com.tapachula.salud.presentation.emergencias.EmergencyIceQrScreen
 import com.tapachula.salud.presentation.idioma.LanguagePickerScreen
 import com.tapachula.salud.presentation.inicio.InicioScreen
 import com.tapachula.salud.presentation.mapa.MapaSaludScreen
 import com.tapachula.salud.presentation.medicinas.MedicinasAlarmasScreen
 import com.tapachula.salud.presentation.perfil.PerfilScreen
 import com.tapachula.salud.presentation.prevencion.PrevencionScreen
+import com.tapachula.salud.presentation.saludconectada.HealthConnectScreen
+import com.tapachula.salud.presentation.triaje.TriajeSintomasScreen
 
 /** Navega entre pestañas principales limpiando sub-rutas apiladas para que la barra inferior siempre responda. */
 fun navigateToTopLevelTab(navController: NavHostController, route: String) {
@@ -64,6 +70,8 @@ fun AppNavHost(
     updateManager: AppUpdateManager,
     userHealthPrefsManager: UserHealthPrefsManager,
     medicationAlarmManager: MedicationAlarmManager,
+    healthConnectManager: HealthConnectManager,
+    cartillaManager: CartillaDigitalManager,
     isDarkMode: Boolean,
     onToggleTheme: () -> Unit,
     modifier: Modifier = Modifier
@@ -80,7 +88,20 @@ fun AppNavHost(
                 userHealthPrefsManager = userHealthPrefsManager,
                 alarmManager = medicationAlarmManager,
                 onNavigateTo = { route ->
-                    navigateToTopLevelTab(navController, route)
+                    val isSubRoute = route in setOf(
+                        Screen.SaludConectada.route,
+                        Screen.CartillaDigital.route,
+                        Screen.EmergencyIceQr.route,
+                        Screen.Triaje.route,
+                        Screen.Medicinas.route,
+                        Screen.Perfil.route,
+                        Screen.Idiomas.route
+                    )
+                    if (isSubRoute) {
+                        navController.navigate(route) { launchSingleTop = true }
+                    } else {
+                        navigateToTopLevelTab(navController, route)
+                    }
                 },
                 onVerCentroEnMapa = { centroId ->
                     navController.navigate("mapa?centroId=$centroId") {
@@ -160,17 +181,25 @@ fun AppNavHost(
                 languagePackManager = languagePackManager,
                 updateManager = updateManager,
                 userHealthPrefsManager = userHealthPrefsManager,
+                alarmManager = medicationAlarmManager,
+                healthConnectManager = healthConnectManager,
+                cartillaManager = cartillaManager,
                 isDarkMode = isDarkMode,
                 onToggleTheme = onToggleTheme,
                 onOpenMedicinas = {
-                    navController.navigate(Screen.Medicinas.route) {
-                        launchSingleTop = true
-                    }
+                    navController.navigate(Screen.Medicinas.route) { launchSingleTop = true }
                 },
                 onOpenIdiomas = {
-                    navController.navigate(Screen.Idiomas.route) {
-                        launchSingleTop = true
-                    }
+                    navController.navigate(Screen.Idiomas.route) { launchSingleTop = true }
+                },
+                onOpenSaludConectada = {
+                    navController.navigate(Screen.SaludConectada.route) { launchSingleTop = true }
+                },
+                onOpenCartillaDigital = {
+                    navController.navigate(Screen.CartillaDigital.route) { launchSingleTop = true }
+                },
+                onOpenEmergencyIceQr = {
+                    navController.navigate(Screen.EmergencyIceQr.route) { launchSingleTop = true }
                 },
                 onVolver = {
                     if (!navController.popBackStack()) {
@@ -186,6 +215,62 @@ fun AppNavHost(
                 onVolver = {
                     if (!navController.popBackStack()) {
                         navigateToTopLevelTab(navController, Screen.Perfil.route)
+                    }
+                }
+            )
+        }
+
+        composable(Screen.SaludConectada.route) {
+            HealthConnectScreen(
+                healthConnectManager = healthConnectManager,
+                userHealthPrefsManager = userHealthPrefsManager,
+                onOpenEmergencyIce = {
+                    navController.navigate(Screen.EmergencyIceQr.route) { launchSingleTop = true }
+                },
+                onVolver = {
+                    if (!navController.popBackStack()) {
+                        navigateToTopLevelTab(navController, Screen.Inicio.route)
+                    }
+                }
+            )
+        }
+
+        composable(Screen.CartillaDigital.route) {
+            CartillaDigitalScreen(
+                cartillaManager = cartillaManager,
+                userHealthPrefsManager = userHealthPrefsManager,
+                onVolver = {
+                    if (!navController.popBackStack()) {
+                        navigateToTopLevelTab(navController, Screen.Inicio.route)
+                    }
+                }
+            )
+        }
+
+        composable(Screen.EmergencyIceQr.route) {
+            EmergencyIceQrScreen(
+                userHealthPrefsManager = userHealthPrefsManager,
+                healthConnectManager = healthConnectManager,
+                cartillaManager = cartillaManager,
+                onEditIceInProfile = {
+                    navController.navigate(Screen.Perfil.route) { launchSingleTop = true }
+                },
+                onVolver = {
+                    if (!navController.popBackStack()) {
+                        navigateToTopLevelTab(navController, Screen.Inicio.route)
+                    }
+                }
+            )
+        }
+
+        composable(Screen.Triaje.route) {
+            TriajeSintomasScreen(
+                onOpenCentros = {
+                    navigateToTopLevelTab(navController, Screen.Centros.route)
+                },
+                onVolver = {
+                    if (!navController.popBackStack()) {
+                        navigateToTopLevelTab(navController, Screen.Inicio.route)
                     }
                 }
             )

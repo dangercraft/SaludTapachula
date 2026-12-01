@@ -598,6 +598,12 @@ fun MedicinasAlarmasScreen(
                         }
                     }
 
+                    if (lecturasVitales.isNotEmpty()) {
+                        item(key = "vitals_chart_card") {
+                            VitalsTrendChartCard(lecturas = lecturasVitales)
+                        }
+                    }
+
                     items(lecturasVitales, key = { it.id }) { lectura ->
                         val sem = userHealthPrefsManager.evaluarSemaforo(lectura)
                         TarjetaSignoVital(

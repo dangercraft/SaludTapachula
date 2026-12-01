@@ -84,6 +84,15 @@ fun LanguageOnboardingScreen(
 
     val filtered = remember(searchQuery) { LanguageCatalog.search(searchQuery) }
     val featured = remember { LanguageCatalog.featuredLanguages }
+    val detectedPhoneLang = remember {
+        val sys = java.util.Locale.getDefault()
+        val tag = if (sys.language.equals("zh", true)) {
+            if (sys.country.equals("TW", true) || sys.country.equals("HK", true)) "zh-TW" else "zh-CN"
+        } else {
+            sys.language.lowercase()
+        }
+        LanguageCatalog.allLanguages.firstOrNull { it.code.equals(tag, ignoreCase = true) }
+    }
 
     Surface(
         color = MaterialTheme.colorScheme.background,
@@ -185,6 +194,33 @@ fun LanguageOnboardingScreen(
                 contentPadding = PaddingValues(bottom = 12.dp)
             ) {
                 if (searchQuery.isBlank()) {
+                    if (detectedPhoneLang != null) {
+                        item(key = "hdr_detected") {
+                            Text(
+                                text = "✨ ${strings["lang_detected_phone"]} · Suggested",
+                                style = MaterialTheme.typography.labelLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = extraColors.tealAccent,
+                                modifier = Modifier.padding(horizontal = 4.dp, vertical = 4.dp)
+                            )
+                        }
+                        item(key = "detected_lang") {
+                            LanguageRowCard(
+                                lang = detectedPhoneLang,
+                                isActive = false,
+                                isDownloaded = detectedPhoneLang.code == "es" || downloadedCodes.contains(detectedPhoneLang.code),
+                                sizeKb = languagePackManager.getPackSizeKb(detectedPhoneLang.code),
+                                onClick = {
+                                    if (detectedPhoneLang.code == "es") {
+                                        languagePackManager.activateLanguageIfAvailable("es", markOnboardingDone = true)
+                                    } else {
+                                        languagePackManager.clearDownloadError()
+                                        pendingLanguage = detectedPhoneLang
+                                    }
+                                }
+                            )
+                        }
+                    }
                     item(key = "hdr_pop") {
                         Text(
                             text = "${strings["lang_popular_section"]} · Popular",

@@ -80,6 +80,8 @@ class MainActivity : ComponentActivity() {
         val updateManager = app.updateManager
         val userHealthPrefsManager = app.userHealthPrefsManager
         val medicationAlarmManager = app.medicationAlarmManager
+        val healthConnectManager = app.healthConnectManager
+        val cartillaManager = app.cartillaManager
         val prefs = getSharedPreferences("salud_tapachula_prefs", Context.MODE_PRIVATE)
 
         setContent {
@@ -97,7 +99,16 @@ class MainActivity : ComponentActivity() {
             val largeTextMode by userHealthPrefsManager.largeTextMode.collectAsState()
             val appStrings by languagePackManager.activeStrings.collectAsState()
             val onboardingDone by languagePackManager.onboardingCompleted.collectAsState()
-            val startRouteExtra = remember { intent?.getStringExtra(EXTRA_START_ROUTE) }
+            val startRouteExtra = remember {
+                val action = intent?.action
+                if (action == "androidx.health.ACTION_SHOW_PERMISSIONS_RATIONALE" ||
+                    action == "android.intent.action.VIEW_PERMISSION_USAGE"
+                ) {
+                    Screen.SaludConectada.route
+                } else {
+                    intent?.getStringExtra(EXTRA_START_ROUTE)
+                }
+            }
 
             LaunchedEffect(onboardingDone) {
                 if (onboardingDone) {
@@ -124,7 +135,11 @@ class MainActivity : ComponentActivity() {
 
                 LaunchedEffect(startRouteExtra) {
                     if (!startRouteExtra.isNullOrBlank()) {
-                        navigateToTopLevelTab(navController, startRouteExtra)
+                        if (startRouteExtra == Screen.SaludConectada.route) {
+                            navController.navigate(Screen.SaludConectada.route) { launchSingleTop = true }
+                        } else {
+                            navigateToTopLevelTab(navController, startRouteExtra)
+                        }
                     }
                 }
 
@@ -227,6 +242,8 @@ class MainActivity : ComponentActivity() {
                         updateManager = updateManager,
                         userHealthPrefsManager = userHealthPrefsManager,
                         medicationAlarmManager = medicationAlarmManager,
+                        healthConnectManager = healthConnectManager,
+                        cartillaManager = cartillaManager,
                         isDarkMode = isDarkMode,
                         onToggleTheme = alternarTema,
                         modifier = Modifier

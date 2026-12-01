@@ -2,6 +2,8 @@ package com.tapachula.salud
 
 import android.app.Application
 import com.tapachula.salud.data.alarms.MedicationAlarmManager
+import com.tapachula.salud.data.cartilla.CartillaDigitalManager
+import com.tapachula.salud.data.health.HealthConnectManager
 import com.tapachula.salud.data.i18n.LanguagePackManager
 import com.tapachula.salud.data.local.UserHealthPrefsManager
 import com.tapachula.salud.data.repository.SaludTapachulaRepository
@@ -26,6 +28,12 @@ class SaludTapachulaApp : Application() {
     lateinit var medicationAlarmManager: MedicationAlarmManager
         private set
 
+    lateinit var healthConnectManager: HealthConnectManager
+        private set
+
+    lateinit var cartillaManager: CartillaDigitalManager
+        private set
+
     override fun onCreate() {
         super.onCreate()
 
@@ -45,5 +53,7 @@ class SaludTapachulaApp : Application() {
         medicationAlarmManager = MedicationAlarmManager(this) { languagePackManager.currentStrings }.apply {
             reprogramarTodosActivos()
         }
+        healthConnectManager = HealthConnectManager(this)
+        cartillaManager = CartillaDigitalManager(this)
     }
 }

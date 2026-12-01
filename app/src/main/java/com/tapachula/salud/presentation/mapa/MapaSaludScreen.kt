@@ -90,6 +90,7 @@ fun MapaSaludScreen(
     val todosLosCentros by repository.centrosFlow.collectAsState()
     val favoritosIds by userHealthPrefsManager.favoritosIds.collectAsState()
     var categoriaFiltro by remember { mutableStateOf<TipoCentro?>(null) }
+    var soloAbiertosAhora by remember { mutableStateOf(false) }
     var solo24h by remember { mutableStateOf(false) }
     var soloFavoritos by remember { mutableStateOf(false) }
     var userLocation by remember { mutableStateOf(CentroActionsHelper.obtenerUltimaUbicacion(context)) }
@@ -106,13 +107,17 @@ fun MapaSaludScreen(
 
     val tapachulaCentro = remember { GeoPoint(14.9056, -92.2636) }
 
-    val centrosMostrados = remember(todosLosCentros, categoriaFiltro, solo24h, soloFavoritos, favoritosIds) {
+    val centrosMostrados = remember(todosLosCentros, categoriaFiltro, soloAbiertosAhora, solo24h, soloFavoritos, favoritosIds) {
         todosLosCentros.filter { centro ->
             val matchCat = categoriaFiltro == null || centro.tipo == categoriaFiltro
+            val estado = CentroActionsHelper.evaluarEstadoHorario(centro)
+            val matchAbierto = !soloAbiertosAhora ||
+                    estado == com.tapachula.salud.util.EstadoHorario.ABIERTO_24H ||
+                    estado == com.tapachula.salud.util.EstadoHorario.ABIERTO
             val match24h = !solo24h || centro.esUrgencias24h ||
                     CentroActionsHelper.normalizarTexto(centro.horario).contains("24 horas")
             val matchFav = !soloFavoritos || favoritosIds.contains(centro.id)
-            matchCat && match24h && matchFav
+            matchCat && matchAbierto && match24h && matchFav
         }
     }
 
@@ -258,12 +263,20 @@ fun MapaSaludScreen(
                 item {
                     PillFilterItem(
                         label = strings.fmt("filter_todos_count", todosLosCentros.size),
-                        selected = categoriaFiltro == null && !solo24h && !soloFavoritos,
+                        selected = categoriaFiltro == null && !soloAbiertosAhora && !solo24h && !soloFavoritos,
                         onClick = {
                             categoriaFiltro = null
+                            soloAbiertosAhora = false
                             solo24h = false
                             soloFavoritos = false
                         }
+                    )
+                }
+                item {
+                    PillFilterItem(
+                        label = strings["filter_abierto_ahora"],
+                        selected = soloAbiertosAhora,
+                        onClick = { soloAbiertosAhora = !soloAbiertosAhora }
                     )
                 }
                 item {

@@ -519,6 +519,23 @@ class MedicationAlarmManager(
         }.getOrDefault(emptyList())
     }
 
+    fun exportarAlarmasJson(): JSONObject = JSONObject().apply {
+        put("recordatorios", prefs.getString(KEY_LISTA, "[]"))
+        put("historial", prefs.getString(KEY_HISTORIAL, "[]"))
+    }
+
+    fun importarAlarmasJson(obj: JSONObject) {
+        val editor = prefs.edit()
+        obj.optString("recordatorios", "").takeIf { it.startsWith("[") }?.let { editor.putString(KEY_LISTA, it) }
+        obj.optString("historial", "").takeIf { it.startsWith("[") }?.let { editor.putString(KEY_HISTORIAL, it) }
+        editor.apply()
+
+        _recordatorios.value = cargarRecordatorios()
+        _historialTomas.value = cargarHistorialTomas()
+        reprogramarTodosActivos()
+        runCatching { SaludWidgetProvider.actualizarTodos(appContext) }
+    }
+
     private fun cargarRecordatorios(): List<RecordatorioMedicamento> {
         val raw = prefs.getString(KEY_LISTA, null) ?: return emptyList()
         return runCatching {

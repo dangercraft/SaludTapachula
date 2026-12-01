@@ -498,6 +498,52 @@ class UserHealthPrefsManager(context: Context) {
         _recetasGuardadas.value = lista
     }
 
+    fun obtenerFichaDePerfil(perfil: String): FichaMedicaIce =
+        _fichasPorPerfil.value[perfil] ?: FichaMedicaIce()
+
+    fun exportarPreferenciasJson(): JSONObject = JSONObject().apply {
+        put("favoritos", JSONArray(_favoritosIds.value.toList()))
+        put("perfiles", prefs.getString(KEY_PERFILES_LISTA, "[\"Personal\",\"Mamá\",\"Papá\"]"))
+        put("perfilActivo", _perfilActivo.value)
+        put("fichasMap", prefs.getString(KEY_FICHAS_MAP, "{}"))
+        put("mascotas", prefs.getString(KEY_MASCOTAS_JSON, "[]"))
+        put("vitales", prefs.getString(KEY_VITALES_JSON, "[]"))
+        put("mapaSoloOffline", _mapaSoloOffline.value)
+        put("largeTextMode", _largeTextMode.value)
+        put("tieneMascotas", _tieneMascotas.value)
+    }
+
+    fun importarPreferenciasJson(obj: JSONObject) {
+        val editor = prefs.edit()
+        obj.optJSONArray("favoritos")?.let { arr ->
+            val set = mutableSetOf<String>()
+            for (i in 0 until arr.length()) {
+                arr.optString(i).takeIf { it.isNotBlank() }?.let { set.add(it) }
+            }
+            editor.putStringSet(KEY_FAVORITOS, set)
+        }
+        obj.optString("perfiles", "").takeIf { it.startsWith("[") }?.let { editor.putString(KEY_PERFILES_LISTA, it) }
+        obj.optString("perfilActivo", "").takeIf { it.isNotBlank() }?.let { editor.putString(KEY_PERFIL_ACTIVO, it) }
+        obj.optString("fichasMap", "").takeIf { it.startsWith("{") }?.let { editor.putString(KEY_FICHAS_MAP, it) }
+        obj.optString("mascotas", "").takeIf { it.startsWith("[") }?.let { editor.putString(KEY_MASCOTAS_JSON, it) }
+        obj.optString("vitales", "").takeIf { it.startsWith("[") }?.let { editor.putString(KEY_VITALES_JSON, it) }
+        if (obj.has("mapaSoloOffline")) editor.putBoolean(KEY_MAPA_SOLO_OFFLINE, obj.optBoolean("mapaSoloOffline"))
+        if (obj.has("largeTextMode")) editor.putBoolean(KEY_LARGE_TEXT, obj.optBoolean("largeTextMode"))
+        if (obj.has("tieneMascotas")) editor.putBoolean(KEY_TIENE_MASCOTAS, obj.optBoolean("tieneMascotas"))
+        editor.apply()
+
+        _favoritosIds.value = cargarFavoritos()
+        _perfilesFamiliares.value = cargarPerfilesFamiliares()
+        _perfilActivo.value = prefs.getString(KEY_PERFIL_ACTIVO, "Personal") ?: "Personal"
+        _fichasPorPerfil.value = cargarFichasPorPerfil()
+        _fichaIce.value = _fichasPorPerfil.value[_perfilActivo.value] ?: FichaMedicaIce()
+        _mascotas.value = cargarMascotas()
+        _lecturasVitales.value = cargarVitales()
+        _mapaSoloOffline.value = prefs.getBoolean(KEY_MAPA_SOLO_OFFLINE, false)
+        _largeTextMode.value = prefs.getBoolean(KEY_LARGE_TEXT, false)
+        _tieneMascotas.value = prefs.getBoolean(KEY_TIENE_MASCOTAS, false)
+    }
+
     private fun cargarRecetas(): List<RecetaGuardada> {
         val raw = prefs.getString(KEY_RECETAS_JSON, null) ?: return emptyList()
         return runCatching {

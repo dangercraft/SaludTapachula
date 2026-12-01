@@ -25,7 +25,9 @@ data class AppExtraColors(
     val heroEnd: Color,
     val danger: Color,
     val success: Color,
-    val warning: Color
+    val warning: Color,
+    val tealAccent: Color = Color(0xFF0D9488),
+    val tealSoft: Color = Color(0xFFE6F7F5)
 )
 
 val LocalAppExtraColors = staticCompositionLocalOf {
@@ -36,7 +38,9 @@ val LocalAppExtraColors = staticCompositionLocalOf {
         heroEnd = HeroEndLight,
         danger = RojoSOS,
         success = VerdeDisponible,
-        warning = AmbarPreventivo
+        warning = AmbarPreventivo,
+        tealAccent = Color(0xFF0D9488),
+        tealSoft = Color(0xFFE6F7F5)
     )
 }
 
@@ -96,7 +100,9 @@ fun SaludTapachulaTheme(
             heroEnd = HeroEndDark,
             danger = RojoSOS,
             success = VerdeDisponible,
-            warning = AmbarPreventivo
+            warning = AmbarPreventivo,
+            tealAccent = Color(0xFF2DD4BF),
+            tealSoft = Color(0xFF103330)
         )
     } else {
         AppExtraColors(
@@ -106,7 +112,9 @@ fun SaludTapachulaTheme(
             heroEnd = HeroEndLight,
             danger = RojoSOS,
             success = VerdeDisponible,
-            warning = AmbarPreventivo
+            warning = AmbarPreventivo,
+            tealAccent = Color(0xFF0D9488),
+            tealSoft = Color(0xFFE6F7F5)
         )
     }
 

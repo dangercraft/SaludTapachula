@@ -1,5 +1,7 @@
 package com.tapachula.salud.presentation.perfil
 
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -39,9 +41,13 @@ import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.Pets
+import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.SaveAlt
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.SystemUpdate
+import androidx.compose.material.icons.rounded.UploadFile
+import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -70,8 +76,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.tapachula.salud.data.alarms.MedicationAlarmManager
+import com.tapachula.salud.data.cartilla.CartillaDigitalManager
+import com.tapachula.salud.data.health.HealthConnectManager
 import com.tapachula.salud.data.i18n.LanguageCatalog
 import com.tapachula.salud.data.i18n.LanguagePackManager
+import com.tapachula.salud.data.local.BackupRestoreManager
 import com.tapachula.salud.data.local.FichaMedicaIce
 import com.tapachula.salud.data.local.UserHealthPrefsManager
 import com.tapachula.salud.data.repository.SaludTapachulaRepository
@@ -88,10 +98,16 @@ fun PerfilScreen(
     languagePackManager: LanguagePackManager,
     updateManager: AppUpdateManager,
     userHealthPrefsManager: UserHealthPrefsManager,
+    alarmManager: MedicationAlarmManager,
+    healthConnectManager: HealthConnectManager,
+    cartillaManager: CartillaDigitalManager,
     isDarkMode: Boolean,
     onToggleTheme: () -> Unit,
     onOpenMedicinas: () -> Unit,
     onOpenIdiomas: () -> Unit,
+    onOpenSaludConectada: () -> Unit,
+    onOpenCartillaDigital: () -> Unit,
+    onOpenEmergencyIceQr: () -> Unit,
     onVolver: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -129,6 +145,29 @@ fun PerfilScreen(
     var contactoNombreIce by remember(fichaIce) { mutableStateOf(fichaIce.contactoNombre) }
     var contactoTelIce by remember(fichaIce) { mutableStateOf(fichaIce.contactoTelefono) }
     var fichaGuardadaOk by remember { mutableStateOf(false) }
+    var backupStatusMsg by remember { mutableStateOf<String?>(null) }
+
+    val exportBackupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("application/json")
+    ) { uri ->
+        if (uri != null) {
+            val res = BackupRestoreManager.exportarRespaldoAJson(
+                context, uri, userHealthPrefsManager, alarmManager, cartillaManager
+            )
+            backupStatusMsg = if (res.isSuccess) strings["backup_export_ok"] else strings["backup_err"]
+        }
+    }
+
+    val importBackupLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        if (uri != null) {
+            val res = BackupRestoreManager.importarRespaldoDesdeJson(
+                context, uri, userHealthPrefsManager, alarmManager, cartillaManager
+            )
+            backupStatusMsg = if (res.isSuccess) strings["backup_import_ok"] else strings["backup_err"]
+        }
+    }
 
     val otaStatusResolved = if (updateState.statusMessage.isNotBlank()) {
         updateState.statusMessage
@@ -693,6 +732,172 @@ fun PerfilScreen(
                             )
                         }
                     }
+                }
+            }
+        }
+
+        // Acceso rápido: Cartilla Nacional de Salud Digital (OCR), Smartwatches/Health Connect y Pantalla ICE QR
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(0.75.dp, extraColors.hairlineBorder),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .clickable(onClick = onOpenCartillaDigital)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.padding(16.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Rounded.Badge, contentDescription = null, tint = Color(0xFF0284C7))
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = strings["cartilla_screen_title"],
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = strings["cartilla_screen_sub"],
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                Surface(shape = RoundedCornerShape(999.dp), color = Color(0xFF0284C7).copy(alpha = 0.12f)) {
+                    Text(
+                        text = "OCR",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = Color(0xFF0284C7),
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
+                }
+            }
+        }
+
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(0.75.dp, extraColors.hairlineBorder),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .clickable(onClick = onOpenSaludConectada)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.padding(16.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Rounded.Watch, contentDescription = null, tint = Color(0xFF7C3AED))
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = strings["hc_screen_title"],
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = strings["hc_screen_sub"],
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(0.75.dp, extraColors.hairlineBorder),
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .clickable(onClick = onOpenEmergencyIceQr)
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.padding(16.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Rounded.QrCode2, contentDescription = null, tint = extraColors.danger)
+                    Spacer(Modifier.width(12.dp))
+                    Column {
+                        Text(
+                            text = strings["ice_qr_screen_title"],
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold
+                        )
+                        Text(
+                            text = strings["ice_qr_screen_sub"],
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
+            }
+        }
+
+        // Respaldo y Restauración Local en JSON
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.surface,
+            border = BorderStroke(0.75.dp, extraColors.hairlineBorder),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Column(
+                modifier = Modifier.padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = strings["backup_card_title"],
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+                Text(
+                    text = strings["backup_card_sub"],
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                    OutlinedButton(
+                        onClick = {
+                            runCatching { exportBackupLauncher.launch("SaludTapachula_Respaldo.json") }
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Rounded.SaveAlt, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(strings["backup_btn_export"], maxLines = 1)
+                    }
+                    OutlinedButton(
+                        onClick = {
+                            runCatching { importBackupLauncher.launch(arrayOf("application/json", "*/*")) }
+                        },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Rounded.UploadFile, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(strings["backup_btn_import"], maxLines = 1)
+                    }
+                }
+                if (backupStatusMsg != null) {
+                    Text(
+                        text = backupStatusMsg!!,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = extraColors.tealAccent,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
         }

@@ -33,8 +33,10 @@ import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.MedicalServices
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Pets
+import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -336,6 +338,51 @@ fun InicioScreen(
                 acento = extraColors.warning,
                 modifier = Modifier.weight(1f),
                 onClick = { onNavigateTo(Screen.Prevencion.route) }
+            )
+        }
+
+        // NUEVOS ACCESOS INTELIGENTES v1.7.0: Cartilla Digital OCR, Smartwatch/Health, Triaje y ICE QR
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            DashboardQuickTile(
+                titulo = strings["tile_cartilla"],
+                metrica = strings["metric_cartilla_ocr"],
+                icono = Icons.Rounded.Badge,
+                acento = Color(0xFF0284C7L),
+                modifier = Modifier.weight(1f),
+                onClick = { onNavigateTo(Screen.CartillaDigital.route) }
+            )
+            DashboardQuickTile(
+                titulo = strings["tile_smartwatch"],
+                metrica = strings["metric_health_connect"],
+                icono = Icons.Rounded.Watch,
+                acento = Color(0xFF7C3AEDL),
+                modifier = Modifier.weight(1f),
+                onClick = { onNavigateTo(Screen.SaludConectada.route) }
+            )
+        }
+
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            DashboardQuickTile(
+                titulo = strings["tile_triaje"],
+                metrica = strings["metric_triaje_offline"],
+                icono = Icons.Rounded.MedicalServices,
+                acento = Color(0xFFD97706L),
+                modifier = Modifier.weight(1f),
+                onClick = { onNavigateTo(Screen.Triaje.route) }
+            )
+            DashboardQuickTile(
+                titulo = strings["tile_ice_qr"],
+                metrica = strings["metric_ice_qr"],
+                icono = Icons.Rounded.QrCode2,
+                acento = extraColors.danger,
+                modifier = Modifier.weight(1f),
+                onClick = { onNavigateTo(Screen.EmergencyIceQr.route) }
             )
         }
 
