@@ -45,8 +45,9 @@ object OrientadorSintomasEngine {
             senalesAlarma = "Dolor opresivo que corre al brazo izquierdo, mandíbula o espalda, sudor frío, labios morados, habla trabada o pérdida de conciencia: llama al 911 YA.",
             llamar911Recomendado = true,
             triggers = listOf(
-                "pecho", "infarto", "corazon", "taquicardia", "palpitacion", "falta de aire", "ahogo",
-                "no puedo respirar", "respirar", "asma", "desmayo", "inconsciente", "paralisis",
+                "pecho", "infarto", "corazon", "taquicardia", "palpitacion", "arritmia", "falta de aire",
+                "falta aire", "ahogo", "no puedo respirar", "cuesta respirar", "respirar", "asma",
+                "desmayo", "inconsciente", "paralisis",
                 "chest", "heart", "breath", "asthma", "faint", "stroke", "shortness"
             )
         ),
@@ -108,8 +109,9 @@ object OrientadorSintomasEngine {
             llamar911Recomendado = false,
             triggers = listOf(
                 "tos", "gripe", "gripa", "resfriado", "catarro", "mocos", "congestion", "flujo nasal",
-                "garganta", "anginas", "amigdal", "ronquera", "sinusitis", "bronquitis", "neumonia",
-                "covid", "influenza", "coronavirus", "cough", "cold", "flu", "sore throat", "throat", "sinus"
+                "flema", "flemas", "tragar", "garganta", "angina", "anginas", "amigdal", "faringitis",
+                "laringitis", "ronquera", "afonia", "sinusitis", "rinitis", "bronquitis", "bronquios",
+                "neumonia", "covid", "influenza", "coronavirus", "cough", "cold", "flu", "sore throat", "throat", "sinus", "phlegm"
             )
         ),
         GuiaSintomaOrientacion(
@@ -227,8 +229,30 @@ object OrientadorSintomasEngine {
             triggers = listOf(
                 "herida", "cortada", "sangrado", "hemorragia", "sutura", "quemadura", "ampolla",
                 "golpe", "caida", "fractura", "hueso", "roto", "esguince", "torcedura", "luxacion",
-                "rodilla", "tobillo", "espalda", "lumbar", "cuello", "muscular", "calambre", "articulacion",
-                "burn", "wound", "bleeding", "fracture", "sprain", "back pain", "cut", "injury"
+                "burn", "wound", "bleeding", "fracture", "sprain", "cut", "injury"
+            )
+        ),
+        GuiaSintomaOrientacion(
+            id = "dolor_espalda_muscular",
+            emoji = "🦴",
+            urgencia = UrgenciaSintoma.VERDE,
+            titulo = "Dolor de espalda, cuello, rodilla, músculo o calambres",
+            quePuedeSer = "Contractura muscular por esfuerzo o mala postura, lumbalgia, ciática, tendinitis, esguince leve, desgaste articular o calambre por falta de hidratación/electrolitos.",
+            queHacerAntes = listOf(
+                "Descansa la zona evitando cargar objetos pesados o hacer movimientos bruscos durante 24–48 horas.",
+                "Si el dolor inició tras un golpe o torcedura reciente (primeras 48 h), aplica compresa fría envuelta en tela por 15 min; si es rigidez muscular crónica sin golpe, usa calor tibio suave.",
+                "Si es calambre, estira el músculo suavemente y bebe agua o Vida Suero Oral.",
+                "Agenda valoración con médico general, Traumatólogo u Ortopedista o Fisioterapeuta si persiste más de 3 días."
+            ),
+            queEvitar = "NO te hagas tronar la espalda ni recibas masajes fuertes si hay hormigueo en piernas o sospecha de lesión en columna.",
+            senalesAlarma = "Pérdida de fuerza o sensación dormida en piernas/brazos, dolor que impide caminar o pérdida de control de orina/evacuación: acude de inmediato a Urgencias.",
+            llamar911Recomendado = false,
+            triggers = listOf(
+                "espalda", "lumbar", "lumbalgia", "ciatica", "cintura", "cuello", "torticolis",
+                "rodilla", "tobillo", "hombro", "brazo", "codo", "muneca", "cadera", "pierna", "pie", "talon",
+                "muscular", "musculo", "contractura", "calambre", "calambres", "tendinitis", "articulacion",
+                "artritis", "reuma", "fascitis", "fisioterapia", "ortoped",
+                "back pain", "knee", "ankle", "shoulder", "neck", "muscle", "cramp", "joint"
             )
         ),
         GuiaSintomaOrientacion(
@@ -285,7 +309,8 @@ object OrientadorSintomasEngine {
             senalesAlarma = "Pérdida súbita de visión, dolor ocular intenso, herida en el ojo, líquido con sangre/pus del oído o fiebre alta: acude a Urgencias.",
             llamar911Recomendado = false,
             triggers = listOf(
-                "ojo", "ojos", "conjuntivitis", "lagana", "vista", "oftalmolog", "oido", "oreja", "otitis",
+                "ojo", "ojos", "conjuntivitis", "lagana", "vista", "oftalmolog", "orzuelo", "perrilla",
+                "oido", "oreja", "otitis", "taponado", "tinnitus", "sordera",
                 "eye", "eyes", "pink eye", "ear", "earache"
             )
         ),
@@ -365,16 +390,192 @@ object OrientadorSintomasEngine {
                 "pesadez piernas", "angiolog", "flebolog", "trombosis", "pie diabetico",
                 "varicose", "swollen legs", "circulation", "vascular"
             )
+        ),
+        GuiaSintomaOrientacion(
+            id = "gastritis_reflujo_estrenimiento",
+            emoji = "🔥",
+            urgencia = UrgenciaSintoma.VERDE,
+            titulo = "Acidez, reflujo, gastritis, gases o estreñimiento",
+            quePuedeSer = "Gastritis aguda o crónica, reflujo gastroesofágico, colitis nerviosa, exceso de gases o tránsito intestinal lento.",
+            queHacerAntes = listOf(
+                "Toma agua natural a temperatura ambiente y consume comidas ligeras en porciones pequeñas.",
+                "Para reflujo/acidez: evita acostarte inmediatamente después de comer (espera 2 horas y eleva ligeramente la cabecera).",
+                "Para estreñimiento: incrementa agua, papaya, ciruela o fibra suave y camina 20 minutos.",
+                "Si persiste, consulta a tu médico general o Gastroenterólogo en Tapachula."
+            ),
+            queEvitar = "NO tomes refrescos, café cargado, picante, grasas, cítricos ácidos, alcohol ni analgésicos irritantes (aspirina/ibuprofeno/naproxeno) con el estómago vacío.",
+            senalesAlarma = "Vómito oscuro como 'posos de café' o con sangre, heces negras, dolor intenso que sube al pecho o pérdida de peso inexplicable: acude a Urgencias.",
+            llamar911Recomendado = false,
+            triggers = listOf(
+                "acidez", "agruras", "reflujo", "gastritis", "ulcera", "ardor estomago",
+                "estrenimiento", "gases", "inflamacion abdominal", "colitis", "parasitos", "lombrices", "amibas",
+                "heartburn", "reflux", "constipation", "bloating"
+            )
+        ),
+        GuiaSintomaOrientacion(
+            id = "anemia_fatiga_presion_baja",
+            emoji = "🪫",
+            urgencia = UrgenciaSintoma.VERDE,
+            titulo = "Cansancio extremo, debilidad, anemia o presión baja",
+            quePuedeSer = "Anemia (falta de hierro o vitaminas), deshidratación, baja de presión arterial (hipotensión), alteración de tiroides o recuperación post-infecciosa.",
+            queHacerAntes = listOf(
+                "Si sientes debilidad o mareo al levantarte, recuéstate unos minutos y eleva ligeramente las piernas.",
+                "Toma agua natural o Vida Suero Oral si hace mucho calor y come alimentos nutritivos sin saltarte comidas.",
+                "Agenda consulta médica y considera una Biometría Hemática en laboratorio para revisar hemoglobina y glucosa."
+            ),
+            queEvitar = "NO te levantes de golpe de la cama ni tomes suplementos de hierro o vitaminas en exceso sin análisis previos.",
+            senalesAlarma = "Desmayo, palidez extrema con falta de aire al caminar pocos pasos, latidos muy rápidos en reposo o dolor de pecho: acude a Urgencias.",
+            llamar911Recomendado = false,
+            triggers = listOf(
+                "anemia", "fatiga", "cansancio", "debilidad", "agotamiento", "presion baja", "hipotension",
+                "sin fuerza", "desgano", "palidez", "tiroides", "hipotiroidismo",
+                "fatigue", "weakness", "anemia", "low blood pressure", "tired"
+            )
+        ),
+        GuiaSintomaOrientacion(
+            id = "insomnio_sueno",
+            emoji = "🌙",
+            urgencia = UrgenciaSintoma.VERDE,
+            titulo = "Insomnio o dificultad para dormir",
+            quePuedeSer = "Estrés o ansiedad acumulada, higiene del sueño alterada por pantallas/horarios, apnea del sueño, reflujo nocturno o efectos de cafeína.",
+            queHacerAntes = listOf(
+                "Mantén la habitación fresca y oscura; apaga celular y televisión al menos 45 minutos antes de acostarte.",
+                "Toma un vaso de agua o infusión tibia sin cafeína (manzanilla o tila) y haz respiración lenta 4-4-6.",
+                "Si el insomnio dura más de 2–3 semanas, consulta a tu médico o especialista en Salud Mental en Tapachula."
+            ),
+            queEvitar = "NO tomes pastillas para dormir recetadas a otra persona, NO consumas café, refrescos de cola o alcohol por la tarde/noche.",
+            senalesAlarma = "Pausas respiratorias nocturnas con ahogo (apnea) o pensamientos de hacerte daño: busca atención médica o llama a la Línea de la Vida 800 911 2000.",
+            llamar911Recomendado = false,
+            triggers = listOf(
+                "insomnio", "no puedo dormir", "dormir", "desvelo", "pesadillas", "ronquido", "apnea",
+                "insomnia", "sleep", "sleepless"
+            )
+        ),
+        GuiaSintomaOrientacion(
+            id = "sangrado_nasal",
+            emoji = "👃",
+            urgencia = UrgenciaSintoma.NARANJA,
+            titulo = "Sangrado nasal (hemorragia por la nariz)",
+            quePuedeSer = "Resequedad nasal por aire acondicionado o calor, sonarse fuerte, alergia nasal, golpe leve o presión arterial elevada.",
+            queHacerAntes = listOf(
+                "Siéntate derecho e inclina la cabeza LIGERAMENTE HACIA ADELANTE (nunca hacia atrás).",
+                "Presiona con el pulgar e índice la parte blanda de la nariz (debajo del hueso) de forma continua por 10 minutos respirando por la boca.",
+                "Coloca una compresa fría sobre el puente de la nariz y, si tienes baumanómetro, revisa tu presión arterial."
+            ),
+            queEvitar = "NUNCA eches la cabeza hacia atrás (tragarás sangre y provoca vómito), NO metas papel higiénico ni algodón que se peguen al retirarlos.",
+            senalesAlarma = "Sangrado que no para tras 20 minutos de presión, ocurre después de un golpe en la cabeza, hay presión ≥180/120 o sangrado en encías/moretones (dengue): ve a Urgencias.",
+            llamar911Recomendado = false,
+            triggers = listOf(
+                "sangrado nasal", "sangra nariz", "sangre nariz", "hemorragia nasal", "epistaxis", "nariz",
+                "nosebleed", "nose bleed"
+            )
+        ),
+        GuiaSintomaOrientacion(
+            id = "hongos_micosis",
+            emoji = "🦶",
+            urgencia = UrgenciaSintoma.VERDE,
+            titulo = "Hongos en piel, pies (pie de atleta) o uñas",
+            quePuedeSer = "Infección superficial por hongos (tiña, pie de atleta, onicomicosis o candidiasis cutánea) favorecida por calor y humedad del Soconusco.",
+            queHacerAntes = listOf(
+                "Lava la zona diariamente con agua y jabón suave y SECA completamente (especialmente entre los dedos de los pies).",
+                "Usa calcetines de algodón limpios cada día y calzado ventilado; evita caminar descalzo en regaderas públicas.",
+                "Acude a consulta médica o Dermatología para confirmar si es hongo y recibir el antimicótico adecuado."
+            ),
+            queEvitar = "NO apliques remedios abrasivos (cloro, vinagre puro, ajo) ni pomadas con esteroides (betametasona/hidrocortisona) sin receta, pues empeoran los hongos.",
+            senalesAlarma = "En personas con DIABETES, cualquier grieta, ampolla, cambio de color o infección en los pies requiere revisión médica rápida; ve a Urgencias si hay pus, fiebre o enrojecimiento extendido.",
+            llamar911Recomendado = false,
+            triggers = listOf(
+                "hongo", "hongos", "micosis", "pie de atleta", "unas", "tina", "caspa", "comezon pies",
+                "fungus", "athlete foot", "ringworm"
+            )
+        ),
+        GuiaSintomaOrientacion(
+            id = "hemorroides_evacuacion",
+            emoji = "🩹",
+            urgencia = UrgenciaSintoma.VERDE,
+            titulo = "Hemorroides, dolor o sangrado leve al evacuar",
+            quePuedeSer = "Hemorroides internas o externas inflamadas, fisura anal por estreñimiento o esfuerzo al evacuar.",
+            queHacerAntes = listOf(
+                "Realiza baños de asiento con agua tibia limpia durante 10–15 minutos, 2 veces al día, para desinflamar y aliviar.",
+                "Bebe abundante agua y consume fibra suave (frutas, verduras, avena) para evitar pujar al ir al baño.",
+                "Consulta a tu médico general, Gastroenterólogo o Proctólogo para valoración y tratamiento seguro."
+            ),
+            queEvitar = "NO hagas esfuerzo prolongado sentado en el sanitario, NO uses papel áspero (prefiere lavado suave o toallitas sin perfume) ni picante en exceso.",
+            senalesAlarma = "Sangrado rojo abundante, mareo, heces muy oscuras o fiebre con dolor intenso en la zona: acude a Urgencias.",
+            llamar911Recomendado = false,
+            triggers = listOf(
+                "hemorroides", "hemorroide", "almorranas", "evacuar", "fisura", "sangre al ir al bano",
+                "hemorrhoids", "piles"
+            )
+        ),
+        GuiaSintomaOrientacion(
+            id = "salud_femenina_colicos",
+            emoji = "🌸",
+            urgencia = UrgenciaSintoma.VERDE,
+            titulo = "Cólicos menstruales o molestias ginecológicas",
+            quePuedeSer = "Dismenorrea (cólicos menstruales), alteración hormonal, infección vaginal (candidiasis/vaginosis) o quiste ovárico.",
+            queHacerAntes = listOf(
+                "Coloca una compresa o bolsa tibia en el vientre bajo durante 15–20 minutos para relajar los cólicos.",
+                "Mantente hidratada y descansa; anota la fecha de tu última menstruación y características del flujo.",
+                "Agenda consulta de Ginecología (en Centros de Salud, IMSS/ISSSTE o clínicas femeninas de Tapachula)."
+            ),
+            queEvitar = "NO realices duchas vaginales internas ni uses óvulos o antibióticos sin revisión médica previa.",
+            senalesAlarma = "Dolor pélvico súbito e insoportable de un lado, sangrado abundante (empapar más de 1 toalla por hora), fiebre o sospecha de embarazo con dolor/sangrado: acude a Urgencias.",
+            llamar911Recomendado = false,
+            triggers = listOf(
+                "colico menstrual", "colicos", "menstruacion", "regla", "menopausia", "flujo vaginal",
+                "infeccion vaginal", "candidiasis", "ovario", "papanicolaou",
+                "cramps", "period", "menstrual", "vaginal"
+            )
+        ),
+        GuiaSintomaOrientacion(
+            id = "estudios_rayos_x",
+            emoji = "🩻",
+            urgencia = UrgenciaSintoma.VERDE,
+            titulo = "Preparación para Rayos X, Ultrasonido y Laboratorio",
+            quePuedeSer = "Estudios de diagnóstico e imagenología en Tapachula (Salud Digna, Centro de Rayos X HV, Grupo Diagnolab, Diagnoimágenes CLIDI, Laboratorios LACER 24h, Preciado, Diagnocenter y Zwali).",
+            queHacerAntes = listOf(
+                "Análisis de sangre (química sanguínea, glucosa, lípidos): acude con ayuno de 8 a 12 horas (solo agua natural permitida).",
+                "Rayos X / Resonancia / TAC: lleva ropa cómoda sin cierres metálicos y retira aretes, cadenas, cinturón o monedas antes del estudio.",
+                "Ultrasonido abdominal: requiere ayuno de 6–8 horas; ultrasonido pélvico o renal suele requerir tomar 4 vasos de agua 1 hora antes y no orinar.",
+                "Lleva tu orden médica (si tienes), identificación oficial y revisa abajo los laboratorios verificados en Tapachula."
+            ),
+            queEvitar = "NO tomes café, jugos ni leche antes de exámenes en ayuno, y avisa SIEMPRE al técnico si estás embarazada o tienes marcapasos/implantes metálicos antes de Rayos X o Resonancia.",
+            senalesAlarma = "Si necesitas estudios urgentes tras una caída, fractura o dolor abdominal severo, acude directo a Urgencias 24h o a un laboratorio 24h como LACER.",
+            llamar911Recomendado = false,
+            triggers = listOf(
+                "rayos x", "rayos", "rx", "radiografia", "radiografias", "placa", "placas",
+                "ultrasonido", "ecografia", "tomografia", "tac", "resonancia", "laboratorio",
+                "analisis", "biometria", "estudio", "estudios", "mastografia", "densitometria",
+                "x-ray", "xray", "ultrasound", "laboratory", "lab", "blood test", "mri", "ct"
+            )
         )
     )
 
+    private fun variantesPalabra(tok: String): List<String> {
+        val out = mutableListOf(tok)
+        if (tok.length >= 5 && tok.endsWith("es")) out.add(tok.dropLast(2))
+        if (tok.length >= 4 && tok.endsWith("s")) out.add(tok.dropLast(1))
+        return out.distinct()
+    }
+
     /** Devuelve las guías de orientación que mejor coinciden con el síntoma escrito por el usuario. */
     fun buscarGuiasPorTexto(query: String): List<GuiaSintomaOrientacion> {
-        val norm = CentroActionsHelper.normalizarTexto(query.trim())
-        if (norm.length < 2) return emptyList()
+        val rawNorm = CentroActionsHelper.normalizarTexto(query.trim())
+        if (rawNorm.length < 2) return emptyList()
+        val norm = if (rawNorm == "rx") "rayos x" else rawNorm
         val tokens = norm.split(Regex("[\\s,.;:!?¿¡/\\-]+"))
             .map { it.trim() }
-            .filter { it.length >= 3 && it !in setOf("dolor", "duele", "tengo", "siento", "mucho", "mucha", "como", "para", "con", "por", "del", "que", "pain", "have", "feel") }
+            .map { if (it == "rx") "rayos x" else it }
+            .flatMap { it.split(" ") }
+            .filter {
+                it.length >= 3 && it !in setOf(
+                    "dolor", "duele", "duelen", "tengo", "siento", "mucho", "mucha", "como",
+                    "para", "con", "sin", "por", "del", "que", "donde", "hacen", "hacer",
+                    "sacar", "sacarme", "puedo", "necesito", "quiero", "busco", "pain", "have", "feel"
+                )
+            }
+            .distinct()
 
         val scored = todasLasGuias.mapNotNull { guia ->
             var score = 0
@@ -386,7 +587,12 @@ object OrientadorSintomasEngine {
             guia.triggers.forEach { trig ->
                 if (norm.contains(trig)) {
                     score += if (trig.length >= 5) 8 else 5
-                } else if (tokens.any { tok -> tok.contains(trig) || (trig.length >= 4 && trig.startsWith(tok)) }) {
+                } else if (tokens.any { tok ->
+                        variantesPalabra(tok).any { v ->
+                            v.contains(trig) || (trig.length >= 4 && trig.startsWith(v))
+                        }
+                    }
+                ) {
                     score += 4
                 }
             }

@@ -53,12 +53,18 @@ fun TriajeSintomasScreen(
     val strings = LocalAppStrings.current
     var searchQuery by remember { mutableStateOf("") }
 
-    val guiasVisibles = remember(searchQuery) {
+    val guiasCoincidentes = remember(searchQuery) {
+        if (searchQuery.trim().length < 2) {
+            emptyList()
+        } else {
+            OrientadorSintomasEngine.buscarGuiasPorTexto(searchQuery)
+        }
+    }
+    val guiasVisibles = remember(searchQuery, guiasCoincidentes) {
         if (searchQuery.trim().length < 2) {
             OrientadorSintomasEngine.todasLasGuias
         } else {
-            OrientadorSintomasEngine.buscarGuiasPorTexto(searchQuery)
-                .ifEmpty { OrientadorSintomasEngine.todasLasGuias }
+            guiasCoincidentes.ifEmpty { OrientadorSintomasEngine.todasLasGuias }
         }
     }
 
@@ -147,6 +153,17 @@ fun TriajeSintomasScreen(
                     unfocusedBorderColor = extraColors.hairlineBorder
                 )
             )
+        }
+
+        if (searchQuery.trim().length >= 3) {
+            item(key = "online_triaje_lookup") {
+                OnlineSymptomLookupBlock(
+                    query = searchQuery.trim(),
+                    tieneGuiaOffline = guiasCoincidentes.isNotEmpty(),
+                    onSecondaryAction = onOpenCentros,
+                    secondaryActionLabel = strings["triaje_btn_centers"]
+                )
+            }
         }
 
         items(guiasVisibles, key = { it.id }) { guia ->

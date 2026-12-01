@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -23,18 +24,22 @@ import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.LocalHospital
+import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,7 +50,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.tapachula.salud.presentation.theme.LocalAppExtraColors
 import com.tapachula.salud.presentation.theme.LocalAppStrings
+import com.tapachula.salud.util.EstadoBusquedaOnline
 import com.tapachula.salud.util.GuiaSintomaOrientacion
+import com.tapachula.salud.util.OnlineSintomasSearcher
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 /**
  * Tarjeta rica de Orientación Médica Previa: muestra inmediatamente
@@ -57,12 +66,17 @@ fun OrientacionSintomaCard(
     initiallyExpanded: Boolean = true,
     onSecondaryAction: (() -> Unit)? = null,
     secondaryActionLabel: String? = null,
+    fuenteOnlineNombre: String? = null,
+    fuenteOnlineUrl: String? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val extraColors = LocalAppExtraColors.current
     val strings = LocalAppStrings.current
     var expanded by remember(guia.id, initiallyExpanded) { mutableStateOf(initiallyExpanded) }
+    val trText: (String) -> String = { raw ->
+        if (fuenteOnlineNombre != null) raw else strings.tr(raw)
+    }
 
     Surface(
         shape = RoundedCornerShape(18.dp),
@@ -84,21 +98,40 @@ fun OrientacionSintomaCard(
                 Text(guia.emoji, fontSize = 26.sp)
                 Spacer(Modifier.width(10.dp))
                 Column(modifier = Modifier.weight(1f)) {
-                    Surface(
-                        shape = RoundedCornerShape(8.dp),
-                        color = guia.urgencia.color.copy(alpha = 0.14f)
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = strings[guia.urgencia.badgeKey],
-                            color = guia.urgencia.color,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 11.sp,
-                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
-                        )
+                        Surface(
+                            shape = RoundedCornerShape(8.dp),
+                            color = guia.urgencia.color.copy(alpha = 0.14f)
+                        ) {
+                            Text(
+                                text = strings[guia.urgencia.badgeKey],
+                                color = guia.urgencia.color,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp,
+                                modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
+                            )
+                        }
+                        if (fuenteOnlineNombre != null) {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                            ) {
+                                Text(
+                                    text = strings.fmt("orient_online_badge", fuenteOnlineNombre),
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 10.sp,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                )
+                            }
+                        }
                     }
                     Spacer(Modifier.height(3.dp))
                     Text(
-                        text = strings.tr(guia.titulo),
+                        text = trText(guia.titulo),
                         style = MaterialTheme.typography.titleSmall,
                         fontWeight = FontWeight.Bold
                     )
@@ -133,7 +166,7 @@ fun OrientacionSintomaCard(
                                 )
                             }
                             Text(
-                                text = strings.tr(guia.quePuedeSer),
+                                text = trText(guia.quePuedeSer),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -162,7 +195,7 @@ fun OrientacionSintomaCard(
                             }
                             guia.queHacerAntes.forEachIndexed { idx, paso ->
                                 Text(
-                                    text = "${idx + 1}. ${strings.tr(paso)}",
+                                    text = "${idx + 1}. ${trText(paso)}",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurface
                                 )
@@ -191,7 +224,7 @@ fun OrientacionSintomaCard(
                                 )
                             }
                             Text(
-                                text = strings.tr(guia.queEvitar),
+                                text = trText(guia.queEvitar),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
@@ -219,7 +252,7 @@ fun OrientacionSintomaCard(
                                 )
                             }
                             Text(
-                                text = strings.tr(guia.senalesAlarma),
+                                text = trText(guia.senalesAlarma),
                                 style = MaterialTheme.typography.bodySmall,
                                 fontWeight = FontWeight.Medium,
                                 color = MaterialTheme.colorScheme.onSurface
@@ -261,10 +294,180 @@ fun OrientacionSintomaCard(
                         }
                     }
 
+                    if (!fuenteOnlineUrl.isNullOrBlank()) {
+                        OutlinedButton(
+                            onClick = {
+                                runCatching {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(fuenteOnlineUrl)))
+                                }
+                            },
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Rounded.Public, null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(strings.fmt("orient_read_full_article", fuenteOnlineNombre ?: "Web"))
+                            Spacer(Modifier.width(4.dp))
+                            Icon(Icons.AutoMirrored.Rounded.OpenInNew, null, modifier = Modifier.size(14.dp))
+                        }
+                    }
+
                     Text(
                         text = strings["orient_disclaimer"],
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Bloque reutilizable de orientación médica en línea (Wi-Fi / Datos móviles).
+ * Cuando no hay coincidencia offline y el dispositivo tiene conexión, consulta automáticamente
+ * MedlinePlus / Wikipedia y muestra consejos estructurados en el mismo formato que el orientador offline.
+ */
+@Composable
+fun OnlineSymptomLookupBlock(
+    query: String,
+    tieneGuiaOffline: Boolean,
+    onSecondaryAction: (() -> Unit)? = null,
+    secondaryActionLabel: String? = null,
+    modifier: Modifier = Modifier
+) {
+    val context = LocalContext.current
+    val strings = LocalAppStrings.current
+    val scope = rememberCoroutineScope()
+    val cleanQuery = query.trim()
+    var estado by remember(cleanQuery, strings.languageCode) {
+        mutableStateOf<EstadoBusquedaOnline>(EstadoBusquedaOnline.Idle)
+    }
+
+    LaunchedEffect(cleanQuery, tieneGuiaOffline, strings.languageCode) {
+        if (cleanQuery.length < 3) {
+            estado = EstadoBusquedaOnline.Idle
+            return@LaunchedEffect
+        }
+        if (tieneGuiaOffline) {
+            estado = EstadoBusquedaOnline.Idle
+            return@LaunchedEffect
+        }
+        delay(550)
+        if (!OnlineSintomasSearcher.tieneConexionInternet(context)) {
+            estado = EstadoBusquedaOnline.Offline
+            return@LaunchedEffect
+        }
+        estado = EstadoBusquedaOnline.Cargando
+        estado = OnlineSintomasSearcher.buscarOrientacionEnLinea(
+            context = context,
+            query = cleanQuery,
+            languageCode = strings.languageCode
+        )
+    }
+
+    if (cleanQuery.length < 3) return
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
+    ) {
+        when (val st = estado) {
+            EstadoBusquedaOnline.Idle -> {
+                if (tieneGuiaOffline && OnlineSintomasSearcher.tieneConexionInternet(context)) {
+                    OutlinedButton(
+                        onClick = {
+                            scope.launch {
+                                estado = EstadoBusquedaOnline.Cargando
+                                estado = OnlineSintomasSearcher.buscarOrientacionEnLinea(
+                                    context = context,
+                                    query = cleanQuery,
+                                    languageCode = strings.languageCode
+                                )
+                            }
+                        },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Icon(Icons.Rounded.Public, null, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(strings["orient_online_btn"], style = MaterialTheme.typography.labelMedium)
+                    }
+                }
+            }
+
+            EstadoBusquedaOnline.Cargando -> {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.30f)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(14.dp)
+                    ) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(Modifier.width(10.dp))
+                        Text(
+                            text = strings["orient_online_searching"],
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.primary,
+                            fontWeight = FontWeight.Medium
+                        )
+                    }
+                }
+            }
+
+            is EstadoBusquedaOnline.Exito -> {
+                OrientacionSintomaCard(
+                    guia = st.resultado.guia,
+                    initiallyExpanded = true,
+                    onSecondaryAction = onSecondaryAction,
+                    secondaryActionLabel = secondaryActionLabel,
+                    fuenteOnlineNombre = st.resultado.fuenteNombre,
+                    fuenteOnlineUrl = st.resultado.fuenteUrl
+                )
+            }
+
+            EstadoBusquedaOnline.Offline -> {
+                if (!tieneGuiaOffline) {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = strings["orient_online_offline"],
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                        )
+                    }
+                }
+            }
+
+            EstadoBusquedaOnline.SinResultados -> {
+                if (!tieneGuiaOffline) {
+                    Text(
+                        text = strings["orient_online_not_found"],
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp)
+                    )
+                }
+            }
+
+            is EstadoBusquedaOnline.Error -> {
+                if (!tieneGuiaOffline) {
+                    Text(
+                        text = st.mensaje,
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 4.dp)
                     )
                 }
             }

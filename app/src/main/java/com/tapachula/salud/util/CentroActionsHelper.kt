@@ -177,14 +177,35 @@ object CentroActionsHelper {
 
     private val STOPWORDS_BUSQUEDA = setOf(
         "de", "la", "el", "los", "las", "un", "una", "unos", "unas", "y", "o", "en",
-        "con", "por", "para", "del", "al", "me", "mi", "mis", "se", "su", "tengo",
+        "con", "sin", "por", "para", "del", "al", "me", "mi", "mis", "se", "su", "tengo",
         "siento", "duele", "duelen", "dolor", "mucho", "mucha", "muy", "poco", "algo",
-        "the", "my", "have", "has", "feel", "feeling", "with", "and", "or", "in", "for", "of", "a", "an"
+        "estoy", "hace", "desde", "ayer", "hoy", "dias", "dia", "donde", "hacen", "hacer",
+        "sacar", "sacarme", "puedo", "necesito", "quiero", "busco", "buscar", "lugar", "lugares",
+        "the", "my", "have", "has", "feel", "feeling", "with", "and", "or", "in", "for", "of", "a", "an", "where"
     )
+
+    /** Abreviaturas médicas cortas (2 letras) que no deben descartarse en búsquedas. */
+    private val ABREVIATURAS_CORTAS = mapOf(
+        "rx" to "rayos x",
+        "tc" to "tomografia",
+        "rm" to "resonancia",
+        "pa" to "presion arterial",
+        "iv" to "suero",
+        "dx" to "diagnostico"
+    )
+
+    private fun variantesToken(tok: String): List<String> {
+        val out = mutableListOf(tok)
+        if (tok.length >= 5 && tok.endsWith("es")) out.add(tok.dropLast(2))
+        if (tok.length >= 4 && tok.endsWith("s")) out.add(tok.dropLast(1))
+        if (tok.length >= 5 && tok.endsWith("ando")) out.add(tok.dropLast(4))
+        if (tok.length >= 5 && tok.endsWith("iendo")) out.add(tok.dropLast(5))
+        return out.distinct()
+    }
 
     /**
      * Mapa completo de síntomas y necesidades cotidianas (español + inglés) -> palabras clave REALES
-     * presentes en los 32 centros médicos de SaludTapachulaRepository.
+     * presentes en los 82 centros médicos de SaludTapachulaRepository.
      */
     private val MAPA_SINTOMAS_SERVICIOS: List<Pair<List<String>, List<String>>> = listOf(
         // 1. Urgencias vitales, pecho, corazón, accidentes, fracturas, heridas, sangrado
@@ -193,6 +214,7 @@ object CentroActionsHelper {
             "accidente", "choque", "atropell", "fractura", "hueso", "roto", "golpe", "caida",
             "herida", "cortada", "sangrado", "hemorragia", "sutura", "puntada", "trauma",
             "convulsion", "epilepsia", "ahogo", "atragant", "asfixia", "falta de aire", "no puedo respirar",
+            "cuesta respirar", "respirar", "falta aire", "sangrado nasal", "sangra nariz", "epistaxis",
             "emergency", "accident", "heart", "chest", "stroke", "bleeding", "fracture", "broken",
             "faint", "seizure", "choking", "breath", "red cross", "ambulancia", "ambulance"
         ) to listOf("urgencias", "hospital", "cirugia", "traumatologia", "cruz roja", "ambulancias", "quirofano", "primeros auxilios"),
@@ -202,51 +224,56 @@ object CentroActionsHelper {
             "dengue", "fiebre", "calentura", "temperatura", "escalofrio", "cuerpo cortado",
             "detras de los ojos", "zika", "chikungunya", "paludismo", "malaria", "mosquito",
             "suero", "deshidratacion", "golpe de calor", "insolacion", "calor", "bochorno",
-            "fever", "chills", "heatstroke", "dehydration", "temperature"
+            "anemia", "fatiga", "cansancio", "debilidad", "agotamiento",
+            "fever", "chills", "heatstroke", "dehydration", "temperature", "fatigue", "weakness"
         ) to listOf("dengue", "vida suero", "urgencias", "consulta medica", "medicina general", "primer nivel", "farmacia", "hospital"),
 
-        // 3. Respiratorio: tos, gripe, catarro, garganta, anginas, asma, COVID, influenza, oído, congestión
+        // 3. Respiratorio: tos, gripe, catarro, garganta, anginas, asma, COVID, influenza, oído, congestión, flemas
         listOf(
             "tos", "gripe", "gripa", "resfriado", "catarro", "mocos", "congestion", "flujo nasal",
-            "garganta", "anginas", "amigdal", "ronquera", "sinusitis", "bronquitis", "neumonia",
-            "asma", "silbido", "covid", "influenza", "coronavirus", "oido", "oreja", "otitis",
-            "cough", "cold", "flu", "sore throat", "throat", "asthma", "earache", "ear", "sinus"
-        ) to listOf("consulta medica", "medicina general", "medicina familiar", "primer contacto", "urgencias", "farmacia", "consultorio"),
+            "flema", "flemas", "tragar", "garganta", "angina", "anginas", "amigdal", "faringitis",
+            "laringitis", "ronquera", "afonia", "sinusitis", "rinitis", "bronquitis", "bronquios",
+            "neumonia", "asma", "silbido", "covid", "influenza", "coronavirus", "oido", "oreja", "otitis",
+            "taponado", "cough", "cold", "flu", "sore throat", "throat", "asthma", "earache", "ear", "sinus", "phlegm"
+        ) to listOf("consulta medica", "medicina general", "medicina familiar", "otorrinolaringologia", "primer contacto", "urgencias", "farmacia", "consultorio"),
 
         // 4. Dolor de cabeza, migraña, mareo, vértigo, neurológico
         listOf(
-            "cabeza", "migrana", "jaqueca", "mareo", "vertigo", "zumbido", "vista borrosa",
-            "entumecimiento", "hormigueo", "paralisis", "neurolog", "insomnio",
-            "headache", "migraine", "dizzy", "dizziness", "vertigo", "numbness"
-        ) to listOf("urgencias", "consulta medica", "medicina interna", "medicina general", "neurocirugia", "especialidades", "hospital"),
+            "cabeza", "migrana", "jaqueca", "cefalea", "mareo", "vertigo", "zumbido", "tinnitus",
+            "vista borrosa", "entumecimiento", "hormigueo", "paralisis", "neurolog", "insomnio",
+            "dormir", "desvelo", "presion baja", "hipotension",
+            "headache", "migraine", "dizzy", "dizziness", "vertigo", "numbness", "insomnia"
+        ) to listOf("urgencias", "consulta medica", "medicina interna", "medicina general", "neurocirugia", "otorrinolaringologia", "especialidades", "hospital"),
 
-        // 5. Estómago, diarrea, vómito, náuseas, gastritis, colitis, intoxicación, abdomen
+        // 5. Estómago, diarrea, vómito, náuseas, gastritis, colitis, intoxicación, abdomen, hemorroides, parásitos
         listOf(
             "estomago", "panza", "abdomen", "abdominal", "vientre", "diarrea", "vomito", "nausea",
-            "gastritis", "colitis", "agruras", "acidez", "reflujo", "estreñimiento", "estrenimiento",
-            "intoxicacion", "empacho", "colico", "apendic", "higado", "vesicula",
-            "stomach", "diarrhea", "vomit", "nausea", "belly", "abdominal", "gastritis", "food poisoning"
-        ) to listOf("consulta medica", "medicina general", "vida suero", "urgencias", "cirugia", "farmacia", "primer contacto"),
+            "gastritis", "colitis", "agruras", "acidez", "reflujo", "estrenimiento", "gases", "inflamacion",
+            "intoxicacion", "empacho", "colico", "apendic", "higado", "vesicula", "ulcera",
+            "hemorroides", "almorranas", "parasitos", "lombrices", "amibas", "desparasit", "tifoidea", "salmonela",
+            "stomach", "diarrhea", "vomit", "nausea", "belly", "abdominal", "gastritis", "heartburn", "constipation", "food poisoning"
+        ) to listOf("gastroenterologia", "consulta medica", "medicina general", "vida suero", "urgencias", "cirugia", "farmacia", "primer contacto"),
 
         // 6. Picadura de alacrán, serpiente, insecto, quemaduras, curaciones
         listOf(
-            "alacran", "escorpion", "serpiente", "vibora", "arana", "araña", "picadura", "mordedura",
+            "alacran", "escorpion", "serpiente", "vibora", "arana", "picadura", "mordedura",
             "abeja", "avispa", "veneno", "faboterapico", "quemadura", "ampolla", "curacion", "venda",
-            "scorpion", "snake", "bite", "sting", "burn", "wound", "dressing"
+            "garrapata", "scorpion", "snake", "bite", "sting", "burn", "wound", "dressing"
         ) to listOf("urgencias", "hospital", "curaciones", "primeros auxilios", "cruz roja", "centro de salud"),
 
-        // 7. Embarazo, parto, ginecología, control prenatal, menstruación
+        // 7. Embarazo, parto, ginecología, control prenatal, menstruación, infección vaginal
         listOf(
             "embarazo", "embarazada", "parto", "contracciones", "bebe", "prenatal", "gineco",
-            "obstetric", "menstruacion", "regla", "preeclampsia", "mastografia", "papanicolaou",
+            "obstetric", "menstruacion", "regla", "colico menstrual", "menopausia", "preeclampsia",
+            "mastografia", "papanicolaou", "flujo vaginal", "infeccion vaginal", "candidiasis",
             "planificacion", "anticonceptiv", "maternidad",
             "pregnant", "pregnancy", "maternity", "baby", "obgyn", "prenatal", "labor"
         ) to listOf("ginecologia", "obstetricia", "materno", "prenatal", "maternidad", "neonatologia", "embarazo", "reproductiva"),
 
         // 8. Pediatría, niños, recién nacidos, control de niño sano
         listOf(
-            "pediatra", "pediatria", "nino", "niño", "nina", "niña", "infantil", "hijo", "hija",
-            "recien nacido", "lactante", "pañal", "panal",
+            "pediatra", "pediatria", "nino", "nina", "infantil", "hijo", "hija",
+            "recien nacido", "lactante", "panal", "varicela", "sarampion", "paperas",
             "pediatric", "pediatrician", "child", "children", "kid", "infant", "newborn"
         ) to listOf("pediatria", "nino sano", "materno-infantil", "neonatologia", "vacunacion", "consulta medica", "hospital"),
 
@@ -255,70 +282,76 @@ object CentroActionsHelper {
             "diabetes", "diabetico", "azucar", "insulina", "glucosa", "hipoglucemia", "hiperglucemia",
             "presion", "hipertension", "tension", "colesterol", "trigliceridos",
             "blood pressure", "hypertension", "sugar", "glucose", "insulin"
-        ) to listOf("diabetes", "glucosa", "hipertension", "presion", "medicina interna", "consulta medica", "farmacia", "laboratorio"),
+        ) to listOf("diabetes", "glucosa", "hipertension", "presion", "medicina interna", "endocrinologia", "consulta medica", "farmacia", "laboratorio"),
 
-        // 10. Piel, alergias, ronchas, comezón, salpullido, dermatología, hongos
+        // 10. Piel, alergias, ronchas, comezón, salpullido, dermatología, hongos, piojos, herpes
         listOf(
             "alergia", "alergico", "roncha", "salpullido", "sarpullido", "comezon", "picazon",
-            "piel", "dermatolog", "hongo", "infeccion piel", "acne", "lunar", "manchas", "eczema", "urticaria", "granos",
-            "allergy", "rash", "itch", "hives", "skin", "dermatolog", "acne"
+            "piel", "dermatolog", "hongo", "hongos", "micosis", "pie de atleta", "unas", "caspa",
+            "infeccion piel", "acne", "lunar", "manchas", "eczema", "urticaria", "granos",
+            "herpes", "piojos", "sarna", "llagas", "aftas", "fuego labial",
+            "allergy", "rash", "itch", "hives", "skin", "dermatolog", "acne", "fungus"
         ) to listOf("dermatologia", "piel", "dermocosmetica", "acne", "consulta medica", "especialidades", "farmacia"),
 
         // 11. Ojos, conjuntivitis, vista, oftalmología, cataratas, glaucoma, lentes
         listOf(
-            "ojo", "ojos", "conjuntivitis", "lagaña", "lagana", "vista", "oftalmolog", "ardor ojos",
-            "catarata", "cataratas", "glaucoma", "retina", "cornea", "lentes", "optica", "miopia",
+            "ojo", "ojos", "conjuntivitis", "lagana", "vista", "oftalmolog", "ardor ojos",
+            "orzuelo", "perrilla", "catarata", "cataratas", "glaucoma", "retina", "cornea", "lentes", "optica", "miopia",
             "eye", "eyes", "pink eye", "vision", "ophthalmolog", "cataract", "glasses"
         ) to listOf("oftalmologia", "ojos", "ocular", "cataratas", "glaucoma", "optica", "visual"),
 
         // 12. Espalda, rodilla, músculos, articulaciones, torceduras, esguinces, fisioterapia
         listOf(
-            "espalda", "lumbar", "cintura", "cuello", "rodilla", "tobillo", "hombro", "muneca", "muñeca",
-            "torcedura", "esguince", "luxacion", "muscular", "calambre", "articulacion", "artritis", "reuma",
+            "espalda", "lumbar", "lumbalgia", "ciatica", "cintura", "cuello", "torticolis",
+            "rodilla", "tobillo", "hombro", "brazo", "codo", "muneca", "cadera", "pierna", "pie", "talon",
+            "torcedura", "esguince", "luxacion", "muscular", "contractura", "calambre", "tendinitis",
+            "articulacion", "artritis", "reuma", "fascitis",
             "fisioterapia", "rehabilitacion", "quiropractico", "terapia fisica", "ortoped",
-            "back pain", "knee", "ankle", "sprain", "muscle", "joint", "physiotherapy", "orthoped"
+            "back pain", "knee", "ankle", "shoulder", "neck", "sprain", "muscle", "joint", "physiotherapy", "orthoped"
         ) to listOf("traumatologia", "ortopedia", "fisioterapia", "rehabilitacion", "quiropracticos", "urgencias", "hospital"),
 
         // 13. Orina, riñón, infección urinaria, próstata, urología
         listOf(
-            "orina", "orinar", "ardor al orinar", "rinon", "riñon", "urinaria", "cistitis", "vejiga",
-            "prostata", "urolog", "piedras", "calculo",
+            "orina", "orinar", "ardor al orinar", "rinon", "urinaria", "cistitis", "vejiga",
+            "prostata", "urolog", "piedras", "calculo", "calculos", "ardor orinar",
             "urine", "urinary", "uti", "kidney", "bladder", "urolog"
         ) to listOf("urologia", "prostata", "rinon", "urinarias", "laboratorio", "medicina interna", "hospital"),
 
         // 14. Salud mental: ansiedad, depresión, estrés, pánico, psicología, psiquiatría
         listOf(
             "ansiedad", "depresion", "estres", "panico", "tristeza", "nervios", "psicolog", "psiquiatr",
-            "mental", "suicidio", "adiccion", "crisis emocional", "tdah", "terapia",
+            "mental", "suicidio", "adiccion", "crisis emocional", "tdah", "terapia", "angustia",
             "anxiety", "depression", "stress", "panic", "mental", "psycholog", "psychiatr"
         ) to listOf("psicologia", "psicoterapia", "psiquiatria", "salud mental", "ansiedad", "depresion"),
 
         // 15. Muelas, dientes, dental, odontología, ortodoncia, endodoncia
         listOf(
             "muela", "diente", "dientes", "encia", "encias", "dental", "dentista", "odontolog", "caries",
-            "ortodoncia", "brackets", "endodoncia", "limpieza dental", "blanqueamiento",
+            "ortodoncia", "brackets", "endodoncia", "limpieza dental", "blanqueamiento", "bruxismo",
             "tooth", "toothache", "dental", "dentist", "gums", "orthodont"
         ) to listOf("dental", "odontologia", "endodoncia", "ortodoncia", "dentales"),
 
         // 16. Estudios, rayos X, laboratorio, análisis de sangre, ultrasonido, TAC, resonancia, Salud Digna, LASE/LACER
         listOf(
-            "rayos x", "radiografia", "placa", "ultrasonido", "ecografia", "tomografia", "tac",
-            "resonancia", "laboratorio", "analisis", "biometria", "sangre", "prueba", "estudio", "electro",
-            "salud digna", "lase", "lacer", "chopo", "diagnolab", "mastografia", "densitometria", "papanicolaou",
+            "rayos x", "rayos", "rx", "radiografia", "placa", "ultrasonido", "ecografia", "tomografia", "tac",
+            "resonancia", "laboratorio", "analisis", "biometria", "quimica sanguinea", "sangre", "prueba",
+            "estudio", "electro", "electrocardiograma", "checkup", "check up",
+            "salud digna", "lase", "lacer", "chopo", "diagnolab", "clidi", "preciado", "zwali", "diagnocenter",
+            "mastografia", "densitometria", "papanicolaou", "examen de orina",
             "x-ray", "xray", "ultrasound", "scan", "lab", "laboratory", "blood test", "mri", "ct"
         ) to listOf("laboratorio", "analisis clinicos", "imagenologia", "rayos x", "ultrasonido", "tomografia", "resonancia", "salud digna", "lacer"),
 
         // 17. Várices, barices, angiología, flebología, circulación, piernas hinchadas, pie diabético
         listOf(
             "varices", "varice", "barices", "barice", "angiolog", "flebolog", "vascular",
-            "circulacion", "piernas hinchadas", "venas", "escleroterapia", "pie diabetico", "trombosis",
+            "circulacion", "piernas hinchadas", "hinchazon", "venas", "escleroterapia", "pie diabetico", "trombosis",
             "varicose", "vascular", "veins", "circulation", "swollen legs"
         ) to listOf("varices", "angiologia", "vascular", "flebologia", "escleroterapia", "doppler"),
 
         // 18. Endocrinología, tiroides, hormonas, obesidad, gastroenterología, cardiología, otorrino
         listOf(
             "tiroides", "endocrinolog", "hormona", "hormonal", "metabolismo", "obesidad", "crecimiento",
-            "thyroid", "endocrinolog", "hormone"
+            "hipotiroidismo", "hipertiroidismo", "thyroid", "endocrinolog", "hormone"
         ) to listOf("endocrinologia", "tiroides", "diabetes", "hormonales", "metabolismo"),
         listOf(
             "cardiolog", "ecocardiograma", "holter", "arritmia", "soplo", "cardiologist"
@@ -350,17 +383,150 @@ object CentroActionsHelper {
         ) to listOf("veterinaria", "mascotas", "antirrabica", "perros", "gatos", "salud animal")
     )
 
-    /** Detecta si la consulta del usuario corresponde a un síntoma clínico para mostrar ayuda contextual de Triaje. */
+    /** Detecta si la consulta del usuario corresponde a un síntoma clínico o estudio médico. */
     fun esBusquedaDeSintoma(query: String): Boolean {
         val norm = normalizarTexto(query.trim())
+        if (norm.length < 2) return false
+        if (norm in ABREVIATURAS_CORTAS.keys) return true
         if (norm.length < 3) return false
-        if (norm.contains("dolor") || norm.contains("duele") || norm.contains("sintoma") || norm.contains("malestar") || norm.contains("pain")) {
+        if (norm.contains("dolor") || norm.contains("duele") || norm.contains("sintoma") ||
+            norm.contains("malestar") || norm.contains("arde") || norm.contains("pica") ||
+            norm.contains("sangr") || norm.contains("pain")
+        ) {
             return true
         }
-        // Revisar los primeros 15 grupos (síntomas humanos, excluyendo estudios/vacunas/farmacia/mascotas)
-        return MAPA_SINTOMAS_SERVICIOS.take(15).any { (triggers, _) ->
+        return MAPA_SINTOMAS_SERVICIOS.take(21).any { (triggers, _) ->
             triggers.any { t -> norm.contains(t) }
         }
+    }
+
+    /**
+     * Calcula el puntaje de relevancia de un centro médico frente a la consulta del usuario.
+     * Devuelve 0 si no coincide, o un puntaje positivo mayor mientras más directo sea el resultado
+     * (ej. al buscar "rayos x", Laboratorios e Imagenología aparecen primero que Hospitales generales).
+     */
+    fun puntajeCoincidenciaCentro(
+        centro: CentroSalud,
+        queryNormalizada: String,
+        strings: AppStrings = StringsEs
+    ): Int {
+        val rawClean = queryNormalizada.trim()
+        if (rawClean.isBlank()) return 1
+
+        // Expande abreviaturas médicas cortas como "rx" -> "rayos x"
+        val cleanQuery = ABREVIATURAS_CORTAS[rawClean] ?: rawClean
+
+        val nombreNorm = normalizarTexto(centro.nombre)
+        val tipoNorm = normalizarTexto("${centro.tipo.etiqueta} ${strings.tipoCentro(centro.tipo)}")
+        val serviciosNorm = normalizarTexto("${centro.servicios.joinToString(" ")} ${centro.servicios.joinToString(" ") { strings.tr(it) }}")
+        val restoNorm = normalizarTexto("${centro.localidad} ${strings.tr(centro.localidad)} ${centro.direccion} ${centro.horario} ${strings.tr(centro.horario)}")
+        val haystack = "$nombreNorm $tipoNorm $serviciosNorm $restoNorm"
+
+        var score = 0
+
+        // 1) Coincidencia directa de la frase completa
+        if (nombreNorm.contains(cleanQuery)) score += 140
+        if (tipoNorm.contains(cleanQuery)) score += 110
+        if (serviciosNorm.contains(cleanQuery)) score += 95
+        if (restoNorm.contains(cleanQuery)) score += 35
+
+        // 2) Coincidencia multi-palabra con tolerancia de plurales
+        val rawTokens = cleanQuery.split(Regex("[\\s,.;:!?¿¡/\\-]+"))
+            .map { it.trim() }
+            .filter { it.isNotEmpty() }
+            .map { ABREVIATURAS_CORTAS[it] ?: it }
+
+        val tokens = rawTokens
+            .flatMap { it.split(" ") }
+            .filter { it.length >= 2 && it !in STOPWORDS_BUSQUEDA }
+            .distinct()
+
+        if (tokens.isNotEmpty() && tokens.all { tok ->
+                variantesToken(tok).any { v -> haystack.contains(v) }
+            }
+        ) {
+            val enNombre = tokens.count { tok -> variantesToken(tok).any { nombreNorm.contains(it) } }
+            val enServicios = tokens.count { tok -> variantesToken(tok).any { serviciosNorm.contains(it) } }
+            score += 45 + enNombre * 25 + enServicios * 15
+        }
+
+        // 3) Expansión inteligente por síntomas, estudios y especialidades
+        val gruposCoincidentes = MAPA_SINTOMAS_SERVICIOS.mapIndexedNotNull { idx, (triggers, targets) ->
+            val match = triggers.any { trigger ->
+                cleanQuery.contains(trigger) || tokens.any { tok ->
+                    variantesToken(tok).any { v ->
+                        v.length >= 3 && (v.contains(trigger) || (trigger.length >= 4 && trigger.startsWith(v)))
+                    }
+                }
+            }
+            if (match) idx to targets else null
+        }
+
+        if (gruposCoincidentes.isNotEmpty()) {
+            val palabrasExtra = gruposCoincidentes.flatMap { it.second }.distinct()
+            val hitsNombre = palabrasExtra.count { nombreNorm.contains(it) }
+            val hitsTipo = palabrasExtra.count { tipoNorm.contains(it) }
+            val hitsServicios = palabrasExtra.count { serviciosNorm.contains(it) }
+            val hitsResto = palabrasExtra.count { restoNorm.contains(it) }
+
+            if (hitsNombre + hitsTipo + hitsServicios + hitsResto > 0) {
+                score += hitsNombre * 35 + hitsTipo * 30 + hitsServicios * 22 + hitsResto * 8
+
+                // Afinidad prioritaria por categoría real del establecimiento (basada en targets semánticos)
+                val targetsSet = palabrasExtra.toSet()
+                if (("rayos x" in targetsSet || "imagenologia" in targetsSet || "analisis clinicos" in targetsSet) &&
+                    centro.tipo == com.tapachula.salud.domain.model.TipoCentro.LABORATORIO
+                ) {
+                    score += 120
+                }
+                if (("dental" in targetsSet || "odontologia" in targetsSet) &&
+                    centro.tipo == com.tapachula.salud.domain.model.TipoCentro.DENTAL
+                ) {
+                    score += 120
+                }
+                if (("veterinaria" in targetsSet || "salud animal" in targetsSet) &&
+                    centro.tipo == com.tapachula.salud.domain.model.TipoCentro.VETERINARIA
+                ) {
+                    score += 120
+                }
+                if (("superfarmacia" in targetsSet || "genericos" in targetsSet) &&
+                    centro.tipo == com.tapachula.salud.domain.model.TipoCentro.FARMACIA_CLINICA
+                ) {
+                    score += 80
+                }
+                if (targetsSet.any {
+                        it in setOf(
+                            "dermatologia", "oftalmologia", "traumatologia", "fisioterapia",
+                            "urologia", "psicologia", "psiquiatria", "varices", "angiologia",
+                            "endocrinologia", "cardiologia", "gastroenterologia", "otorrinolaringologia",
+                            "ginecologia"
+                        )
+                    } && centro.tipo == com.tapachula.salud.domain.model.TipoCentro.ESPECIALIDADES
+                ) {
+                    score += 75
+                }
+                if (("ambulancias" in targetsSet || "quirofano" in targetsSet) &&
+                    (centro.tipo == com.tapachula.salud.domain.model.TipoCentro.HOSPITAL_URGENCIAS ||
+                        centro.tipo == com.tapachula.salud.domain.model.TipoCentro.CRUZ_ROJA)
+                ) {
+                    score += 70
+                }
+            }
+        }
+
+        // 4) Respaldo amigable para consultas genéricas de malestar ("dolor de ...", "me duele ...", "enfermo")
+        if (score == 0 && (cleanQuery.contains("dolor") || cleanQuery.contains("duele") || cleanQuery.contains("malestar") ||
+                    cleanQuery.contains("enferm") || cleanQuery.contains("sintoma") || cleanQuery.contains("pain") ||
+                    cleanQuery.contains("sick"))
+        ) {
+            if (listOf("urgencias", "consulta medica", "medicina general", "primer contacto", "hospital")
+                    .any { haystack.contains(it) }
+            ) {
+                score += 15
+            }
+        }
+
+        return score
     }
 
     /** Expande términos cotidianos o síntomas (en español, inglés o idioma activo) al catálogo médico. */
@@ -368,57 +534,7 @@ object CentroActionsHelper {
         centro: CentroSalud,
         queryNormalizada: String,
         strings: AppStrings = StringsEs
-    ): Boolean {
-        val cleanQuery = queryNormalizada.trim()
-        if (cleanQuery.isBlank()) return true
-
-        val translatedServices = centro.servicios.joinToString(" ") { strings.tr(it) }
-        val haystack = normalizarTexto(
-            "${centro.nombre} ${centro.tipo.etiqueta} ${strings.tipoCentro(centro.tipo)} " +
-                "${centro.localidad} ${strings.tr(centro.localidad)} ${centro.direccion} " +
-                "${centro.horario} ${strings.tr(centro.horario)} " +
-                "${centro.servicios.joinToString(" ")} $translatedServices"
-        )
-
-        // 1) Coincidencia directa exacta
-        if (haystack.contains(cleanQuery)) return true
-
-        // 2) Coincidencia multi-palabra (ej. "hospital sur", "farmacia 24", "clinica centro")
-        val tokens = cleanQuery.split(Regex("[\\s,.;:!?¿¡/\\-]+"))
-            .map { it.trim() }
-            .filter { it.length >= 2 && it !in STOPWORDS_BUSQUEDA }
-
-        if (tokens.isNotEmpty() && tokens.all { tok -> haystack.contains(tok) }) {
-            return true
-        }
-
-        // 3) Expansión inteligente por síntomas y necesidades médicas (150+ términos ES/EN)
-        val palabrasExtra = MAPA_SINTOMAS_SERVICIOS
-            .filter { (triggers, _) ->
-                triggers.any { trigger ->
-                    cleanQuery.contains(trigger) || tokens.any { tok ->
-                        tok.length >= 3 && (tok.contains(trigger) || (trigger.length >= 4 && trigger.startsWith(tok)))
-                    }
-                }
-            }
-            .flatMap { it.second }
-            .distinct()
-
-        if (palabrasExtra.isNotEmpty()) {
-            return palabrasExtra.any { haystack.contains(it) }
-        }
-
-        // 4) Respaldo amigable para consultas genéricas de malestar ("dolor de ...", "me duele ...", "enfermo")
-        if (cleanQuery.contains("dolor") || cleanQuery.contains("duele") || cleanQuery.contains("malestar") ||
-            cleanQuery.contains("enferm") || cleanQuery.contains("sintoma") || cleanQuery.contains("pain") ||
-            cleanQuery.contains("sick")
-        ) {
-            return listOf("urgencias", "consulta medica", "medicina general", "primer contacto", "hospital")
-                .any { haystack.contains(it) }
-        }
-
-        return false
-    }
+    ): Boolean = puntajeCoincidenciaCentro(centro, queryNormalizada, strings) > 0
 
     fun tienePermisoUbicacion(context: Context): Boolean {
         val fine = ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) ==

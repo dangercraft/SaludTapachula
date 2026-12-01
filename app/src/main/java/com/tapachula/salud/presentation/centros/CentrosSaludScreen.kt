@@ -84,6 +84,7 @@ import com.tapachula.salud.domain.model.CentroSalud
 import com.tapachula.salud.domain.model.TipoCentro
 import com.tapachula.salud.presentation.theme.LocalAppExtraColors
 import com.tapachula.salud.presentation.theme.LocalAppStrings
+import com.tapachula.salud.presentation.triaje.OnlineSymptomLookupBlock
 import com.tapachula.salud.presentation.triaje.OrientacionSintomaCard
 import com.tapachula.salud.util.CentroActionsHelper
 import com.tapachula.salud.util.EstadoHorario
@@ -165,7 +166,7 @@ fun CentrosSaludScreen(
         strings
     ) {
         val query = CentroActionsHelper.normalizarTexto(textoBusqueda.trim())
-        val filtrados = centrosConDistancia.filter { (centro, _) ->
+        val filtradosConScore = centrosConDistancia.mapNotNull { (centro, dist) ->
             val coincideCategoria = categoriaSeleccionada == null || centro.tipo == categoriaSeleccionada
             val estado = CentroActionsHelper.evaluarEstadoHorario(centro)
             val coincideAbierto = !soloAbiertosAhora ||
@@ -173,15 +174,29 @@ fun CentrosSaludScreen(
             val coincide24h = !solo24h || centro.esUrgencias24h ||
                     CentroActionsHelper.normalizarTexto(centro.horario).contains("24 horas")
             val coincideFav = !soloFavoritos || favoritosIds.contains(centro.id)
-            val coincideTexto = query.isBlank() ||
-                    CentroActionsHelper.coincidePorSintomaOServicio(centro, query, strings)
-            coincideCategoria && coincideAbierto && coincide24h && coincideFav && coincideTexto
+            if (!coincideCategoria || !coincideAbierto || !coincide24h || !coincideFav) {
+                return@mapNotNull null
+            }
+            val score = if (query.isBlank()) {
+                1
+            } else {
+                CentroActionsHelper.puntajeCoincidenciaCentro(centro, query, strings)
+            }
+            if (score > 0) Triple(centro, dist, score) else null
         }
-        if (ordenarPorCercania && userLocation != null) {
-            filtrados.sortedBy { it.second ?: Double.MAX_VALUE }
-        } else {
-            filtrados
+
+        val ordenados = when {
+            ordenarPorCercania && userLocation != null ->
+                filtradosConScore.sortedWith(
+                    compareBy<Triple<CentroSalud, Double?, Int>> { it.second ?: Double.MAX_VALUE }
+                        .thenByDescending { it.third }
+                )
+            query.isNotBlank() ->
+                filtradosConScore.sortedByDescending { it.third }
+            else ->
+                filtradosConScore
         }
+        ordenados.map { it.first to it.second }
     }
 
     Column(
@@ -352,6 +367,17 @@ fun CentrosSaludScreen(
                             OrientacionSintomaCard(
                                 guia = guiaSintoma,
                                 initiallyExpanded = true,
+                                onSecondaryAction = onOpenTriaje,
+                                secondaryActionLabel = strings["orient_see_more_guides"]
+                            )
+                        }
+                    }
+
+                    if (textoBusqueda.trim().length >= 3) {
+                        item(key = "orientacion_online_lookup") {
+                            OnlineSymptomLookupBlock(
+                                query = textoBusqueda.trim(),
+                                tieneGuiaOffline = guiaSintoma != null,
                                 onSecondaryAction = onOpenTriaje,
                                 secondaryActionLabel = strings["orient_see_more_guides"]
                             )

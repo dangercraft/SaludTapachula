@@ -78,6 +78,7 @@ import com.tapachula.salud.data.update.AppUpdateManager
 import com.tapachula.salud.presentation.navigation.Screen
 import com.tapachula.salud.presentation.theme.LocalAppExtraColors
 import com.tapachula.salud.presentation.theme.LocalAppStrings
+import com.tapachula.salud.presentation.triaje.OnlineSymptomLookupBlock
 import com.tapachula.salud.presentation.triaje.OrientacionSintomaCard
 import com.tapachula.salud.util.CentroActionsHelper
 import com.tapachula.salud.util.OrientadorSintomasEngine
@@ -261,7 +262,11 @@ fun InicioScreen(
             if (queryTrim.length >= 2) {
                 val queryNorm = CentroActionsHelper.normalizarTexto(queryTrim)
                 val matchesEnVivo = remember(centros, queryNorm, strings) {
-                    centros.filter { CentroActionsHelper.coincidePorSintomaOServicio(it, queryNorm, strings) }
+                    centros
+                        .map { it to CentroActionsHelper.puntajeCoincidenciaCentro(it, queryNorm, strings) }
+                        .filter { it.second > 0 }
+                        .sortedByDescending { it.second }
+                        .map { it.first }
                 }
                 val guiasSintoma = remember(queryNorm) {
                     OrientadorSintomasEngine.buscarGuiasPorTexto(queryNorm)
@@ -276,6 +281,14 @@ fun InicioScreen(
                         secondaryActionLabel = strings["orient_see_more_guides"]
                     )
                 }
+
+                // 1b) ORIENTACIÓN MÉDICA EN LÍNEA (cuando hay Wi-Fi o datos móviles)
+                OnlineSymptomLookupBlock(
+                    query = queryTrim,
+                    tieneGuiaOffline = guiasSintoma.isNotEmpty(),
+                    onSecondaryAction = { onNavigateTo(Screen.Triaje.route) },
+                    secondaryActionLabel = strings["orient_see_more_guides"]
+                )
 
                 // 2) CENTROS MÉDICOS RECOMENDADOS EN TAPACHULA JUSTO DEBAJO
                 Surface(

@@ -786,7 +786,15 @@ val BaseStringsEs: LinkedHashMap<String, String> = linkedMapOf(
     "orient_red_flags" to "Acude de inmediato a Urgencias / 911 si:",
     "orient_disclaimer" to "Guía informativa rápida; no sustituye diagnóstico ni valoración médica profesional.",
     "orient_see_more_guides" to "Ver más síntomas (Triaje)",
-    "orient_search_hint" to "Escribe tu síntoma (ej. fiebre, dolor de cabeza, tos, diarrea, alacrán)..."
+    "orient_search_hint" to "Escribe tu síntoma (ej. fiebre, dolor de cabeza, tos, diarrea, alacrán)...",
+
+    // v2.1.0 — Búsqueda en línea de síntomas (Wi-Fi / Datos) y mejoras de búsqueda
+    "orient_online_badge" to "En línea · {0}",
+    "orient_online_searching" to "Buscando orientación médica en línea...",
+    "orient_online_btn" to "Buscar orientación en línea (Wi-Fi / Datos)",
+    "orient_online_offline" to "Sin Wi-Fi ni datos: usando guías médicas offline.",
+    "orient_online_not_found" to "No se encontró información médica adicional en línea para esa búsqueda.",
+    "orient_read_full_article" to "Leer artículo completo en {0}"
 )
 
 val StringsEs = AppStrings(
