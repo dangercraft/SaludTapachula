@@ -1,6 +1,7 @@
 package com.tapachula.salud.presentation.inicio
 
 import android.Manifest
+import android.content.Context
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -17,37 +18,47 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
+import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.Campaign
+import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Healing
-import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.LocalHospital
-import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.MedicalServices
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material.icons.rounded.QrCode2
-import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.TipsAndUpdates
 import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -55,9 +66,12 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tapachula.salud.data.alarms.MedicationAlarmManager
+import com.tapachula.salud.data.cartilla.CartillaDigitalManager
+import com.tapachula.salud.data.health.HealthConnectManager
 import com.tapachula.salud.data.local.UserHealthPrefsManager
 import com.tapachula.salud.data.repository.SaludTapachulaRepository
 import com.tapachula.salud.data.update.AppUpdateManager
@@ -66,13 +80,23 @@ import com.tapachula.salud.presentation.theme.LocalAppExtraColors
 import com.tapachula.salud.presentation.theme.LocalAppStrings
 import com.tapachula.salud.util.CentroActionsHelper
 
+/**
+ * Pantalla de Inicio intuitiva y guiada:
+ * 1) Saludo contextual + buscador instantáneo + chips de necesidad real.
+ * 2) Barra compacta de emergencia (911 · SOS · ICE QR).
+ * 3) Guía rápida de 3 pasos (descartable en 1 toque para usuarios nuevos).
+ * 4) Bloques claros: "¿Necesitas atención hoy?" y "Tu expediente personal" con estado en vivo.
+ */
 @Composable
 fun InicioScreen(
     repository: SaludTapachulaRepository,
     updateManager: AppUpdateManager,
     userHealthPrefsManager: UserHealthPrefsManager,
     alarmManager: MedicationAlarmManager,
+    healthConnectManager: HealthConnectManager,
+    cartillaManager: CartillaDigitalManager,
     onNavigateTo: (String) -> Unit,
+    onBuscarCentros: (query: String, openNow: Boolean) -> Unit,
     onVerCentroEnMapa: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -84,10 +108,17 @@ fun InicioScreen(
     val centros by repository.centrosFlow.collectAsState()
     val favoritosIds by userHealthPrefsManager.favoritosIds.collectAsState()
     val fichaIce by userHealthPrefsManager.fichaIce.collectAsState()
+    val perfilActivo by userHealthPrefsManager.perfilActivo.collectAsState()
     val tieneMascotas by userHealthPrefsManager.tieneMascotas.collectAsState()
     val mascotas by userHealthPrefsManager.mascotas.collectAsState()
     val recordatorios by alarmManager.recordatorios.collectAsState()
     val updateState by updateManager.uiState.collectAsState()
+    val cartillas by cartillaManager.cartillas.collectAsState()
+    val hcSnapshot by healthConnectManager.snapshot.collectAsState()
+
+    val uxPrefs = remember { context.getSharedPreferences("salud_tapachula_ux_prefs", Context.MODE_PRIVATE) }
+    var showQuickGuide by remember { mutableStateOf(!uxPrefs.getBoolean("quick_guide_dismissed_v18", false)) }
+    var quickQuery by remember { mutableStateOf("") }
 
     val sosShareLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.StartActivityForResult()
@@ -126,6 +157,7 @@ fun InicioScreen(
     val alarmasActivas = remember(recordatorios) {
         recordatorios.filter { it.activo }.sortedBy { it.siguienteDisparoMs }
     }
+    val cartillaActual = cartillas[perfilActivo]
 
     fun llamar(numero: String) = CentroActionsHelper.llamar(context, numero)
 
@@ -134,351 +166,354 @@ fun InicioScreen(
             .fillMaxSize()
             .verticalScroll(scrollState)
             .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
+        verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
-        // TARJETA COMPACTA DE AUXILIO RÁPIDO (911 · CRUZ ROJA · PROTECCIÓN CIVIL)
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = extraColors.danger.copy(alpha = 0.09f),
-            border = BorderStroke(0.75.dp, extraColors.danger.copy(alpha = 0.28f)),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(16.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth()
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = extraColors.danger.copy(alpha = 0.16f),
-                            modifier = Modifier.size(34.dp)
-                        ) {
-                            Box(contentAlignment = Alignment.Center) {
-                                Icon(
-                                    imageVector = Icons.Rounded.HealthAndSafety,
-                                    contentDescription = null,
-                                    tint = extraColors.danger,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                            }
-                        }
-                        Spacer(Modifier.width(10.dp))
-                        Column {
-                            Text(
-                                text = strings["auxilio_rapido_titulo"],
-                                style = MaterialTheme.typography.titleMedium,
-                                color = extraColors.danger,
-                                fontWeight = FontWeight.Bold
-                            )
-                            Text(
-                                text = strings["auxilio_rapido_sub"],
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    Button(
-                        onClick = { llamar("911") },
-                        colors = ButtonDefaults.buttonColors(
-                            containerColor = extraColors.danger,
-                            contentColor = Color.White
-                        ),
-                        shape = RoundedCornerShape(999.dp),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
-                        modifier = Modifier
-                            .weight(0.9f)
-                            .height(44.dp)
-                    ) {
-                        Icon(Icons.Rounded.Call, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(5.dp))
-                        Text("911", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
-                    }
-
-                    OutlinedButton(
-                        onClick = { llamar("9626261949") },
-                        shape = RoundedCornerShape(999.dp),
-                        border = BorderStroke(0.9.dp, extraColors.danger.copy(alpha = 0.45f)),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        ),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
-                        modifier = Modifier
-                            .weight(1.1f)
-                            .height(44.dp)
-                    ) {
-                        Icon(
-                            Icons.Rounded.LocalHospital,
-                            contentDescription = null,
-                            tint = extraColors.danger,
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            strings["btn_cruz_roja"],
-                            fontWeight = FontWeight.SemiBold,
-                            style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-
-                    OutlinedButton(
-                        onClick = { llamar("9626261085") },
-                        shape = RoundedCornerShape(999.dp),
-                        border = BorderStroke(0.9.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.45f)),
-                        colors = ButtonDefaults.outlinedButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surface,
-                            contentColor = MaterialTheme.colorScheme.onSurface
-                        ),
-                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
-                        modifier = Modifier
-                            .weight(1.1f)
-                            .height(44.dp)
-                    ) {
-                        Icon(
-                            Icons.Rounded.Shield,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.secondary,
-                            modifier = Modifier.size(15.dp)
-                        )
-                        Spacer(Modifier.width(4.dp))
-                        Text(
-                            strings["btn_prot_civil"],
-                            fontWeight = FontWeight.SemiBold,
-                            style = MaterialTheme.typography.labelSmall,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-
-                OutlinedButton(
-                    onClick = { enviarSos() },
-                    shape = RoundedCornerShape(999.dp),
-                    border = BorderStroke(0.9.dp, extraColors.danger.copy(alpha = 0.55f)),
-                    colors = ButtonDefaults.outlinedButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        contentColor = extraColors.danger
-                    ),
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(42.dp)
-                ) {
-                    Icon(Icons.Rounded.MyLocation, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        strings["boton_sos_gps_ice"],
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-        }
-
-        // CUADRÍCULA 2x2 CON MICRO-MÉTRICAS REALES
-        Text(
-            text = strings["servicios_principales"],
-            style = MaterialTheme.typography.titleMedium,
-            color = MaterialTheme.colorScheme.onBackground,
-            fontWeight = FontWeight.Bold
-        )
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            DashboardQuickTile(
-                titulo = strings["tile_centros"],
-                metrica = strings.fmt("metric_unidades", totalCentros),
-                icono = Icons.Rounded.LocalHospital,
-                acento = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.weight(1f),
-                onClick = { onNavigateTo(Screen.Centros.route) }
-            )
-            DashboardQuickTile(
-                titulo = strings["tile_citas"],
-                metrica = strings.fmt("metric_portales", totalPortales),
-                icono = Icons.Rounded.CalendarMonth,
-                acento = MaterialTheme.colorScheme.secondary,
-                modifier = Modifier.weight(1f),
-                onClick = { onNavigateTo(Screen.Citas.route) }
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            DashboardQuickTile(
-                titulo = strings["tile_mapa"],
-                metrica = strings["metric_gps_vivo"],
-                icono = Icons.Rounded.Map,
-                acento = Color(0xFF0D9488L),
-                modifier = Modifier.weight(1f),
-                onClick = { onNavigateTo(Screen.Mapa.route) }
-            )
-            DashboardQuickTile(
-                titulo = strings["tile_prevencion"],
-                metrica = strings.fmt("metric_guias", totalGuias),
-                icono = Icons.Rounded.Healing,
-                acento = extraColors.warning,
-                modifier = Modifier.weight(1f),
-                onClick = { onNavigateTo(Screen.Prevencion.route) }
-            )
-        }
-
-        // NUEVOS ACCESOS INTELIGENTES v1.7.0: Cartilla Digital OCR, Smartwatch/Health, Triaje y ICE QR
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            DashboardQuickTile(
-                titulo = strings["tile_cartilla"],
-                metrica = strings["metric_cartilla_ocr"],
-                icono = Icons.Rounded.Badge,
-                acento = Color(0xFF0284C7L),
-                modifier = Modifier.weight(1f),
-                onClick = { onNavigateTo(Screen.CartillaDigital.route) }
-            )
-            DashboardQuickTile(
-                titulo = strings["tile_smartwatch"],
-                metrica = strings["metric_health_connect"],
-                icono = Icons.Rounded.Watch,
-                acento = Color(0xFF7C3AEDL),
-                modifier = Modifier.weight(1f),
-                onClick = { onNavigateTo(Screen.SaludConectada.route) }
-            )
-        }
-
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            DashboardQuickTile(
-                titulo = strings["tile_triaje"],
-                metrica = strings["metric_triaje_offline"],
-                icono = Icons.Rounded.MedicalServices,
-                acento = Color(0xFFD97706L),
-                modifier = Modifier.weight(1f),
-                onClick = { onNavigateTo(Screen.Triaje.route) }
-            )
-            DashboardQuickTile(
-                titulo = strings["tile_ice_qr"],
-                metrica = strings["metric_ice_qr"],
-                icono = Icons.Rounded.QrCode2,
-                acento = extraColors.danger,
-                modifier = Modifier.weight(1f),
-                onClick = { onNavigateTo(Screen.EmergencyIceQr.route) }
-            )
-        }
-
-        // TARJETA INTERACTIVA DE RECORDATORIOS Y MEDICINAS
-        val proximaAlarma = alarmasActivas.firstOrNull()
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(0.75.dp, extraColors.hairlineBorder),
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(20.dp))
-                .clickable { onNavigateTo(Screen.Medicinas.route) }
-        ) {
+        // 1. SALUDO + BUSCADOR RÁPIDO "¿QUÉ NECESITAS HOY?"
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(
-                modifier = Modifier.padding(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
+                horizontalArrangement = Arrangement.SpaceBetween,
+                modifier = Modifier.fillMaxWidth()
             ) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                        modifier = Modifier.size(42.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Rounded.Alarm,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(22.dp)
-                            )
-                        }
-                    }
-                    Spacer(Modifier.width(12.dp))
-                    Column {
-                        Text(
-                            text = strings["medicinas_y_alarmas"],
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = if (proximaAlarma != null) {
-                                strings.fmt(
-                                    "proxima_alarma",
-                                    proximaAlarma.nombre,
-                                    alarmManager.formatearProximoDisparo(proximaAlarma.siguienteDisparoMs, strings)
-                                )
-                            } else {
-                                strings["programar_tomas_hint"]
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = strings["home_greeting_question"],
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onBackground,
+                    modifier = Modifier.weight(1f)
+                )
                 Surface(
                     shape = RoundedCornerShape(999.dp),
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f)
+                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .clickable { onNavigateTo(Screen.MiSalud.route) }
                 ) {
                     Text(
-                        text = if (alarmasActivas.isNotEmpty()) {
-                            strings.fmt("alarmas_activas_count", alarmasActivas.size)
-                        } else {
-                            strings["btn_configurar"]
-                        },
+                        text = strings.perfilNombre(perfilActivo),
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.primary,
                         fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                     )
                 }
             }
+
+            OutlinedTextField(
+                value = quickQuery,
+                onValueChange = { quickQuery = it },
+                modifier = Modifier.fillMaxWidth(),
+                placeholder = {
+                    Text(
+                        text = strings["home_quick_search_hint"],
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                },
+                leadingIcon = {
+                    Icon(
+                        Icons.Rounded.Search,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary
+                    )
+                },
+                trailingIcon = {
+                    if (quickQuery.isNotBlank()) {
+                        IconButton(onClick = { quickQuery = "" }) {
+                            Icon(Icons.Rounded.Clear, contentDescription = strings["cd_clear"])
+                        }
+                    }
+                },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
+                keyboardActions = KeyboardActions(
+                    onSearch = {
+                        onBuscarCentros(quickQuery.trim(), false)
+                        quickQuery = ""
+                    }
+                ),
+                colors = OutlinedTextFieldDefaults.colors(
+                    focusedContainerColor = MaterialTheme.colorScheme.surface,
+                    unfocusedContainerColor = MaterialTheme.colorScheme.surface,
+                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                    unfocusedBorderColor = extraColors.hairlineBorder
+                )
+            )
+
+            // Chips de acción inmediata en 1 toque
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                item {
+                    HomeQuickChip(
+                        label = "🟢 ${strings["home_chip_open_now"]}",
+                        tint = extraColors.tealAccent,
+                        onClick = { onBuscarCentros("", true) }
+                    )
+                }
+                item {
+                    HomeQuickChip(
+                        label = "🩺 ${strings["home_chip_feel_sick"]}",
+                        tint = Color(0xFFD97706),
+                        onClick = { onNavigateTo(Screen.Triaje.route) }
+                    )
+                }
+                item {
+                    HomeQuickChip(
+                        label = "💉 ${strings["home_chip_vaccines"]}",
+                        tint = Color(0xFF0284C7),
+                        onClick = { onNavigateTo(Screen.CartillaDigital.route) }
+                    )
+                }
+                item {
+                    HomeQuickChip(
+                        label = "📅 ${strings["tab_citas"]}",
+                        tint = MaterialTheme.colorScheme.secondary,
+                        onClick = { onNavigateTo(Screen.Citas.route) }
+                    )
+                }
+            }
         }
 
-        // AVISOS Y CAMPAÑAS ACTIVAS EN TAPACHULA (VÍA OTA)
+        // 2. BARRA COMPACTA DE EMERGENCIA (911 · SOS · ICE QR)
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = extraColors.danger.copy(alpha = 0.09f),
+            border = BorderStroke(0.75.dp, extraColors.danger.copy(alpha = 0.28f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Button(
+                    onClick = { llamar("911") },
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = extraColors.danger,
+                        contentColor = Color.White
+                    ),
+                    shape = RoundedCornerShape(14.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                    modifier = Modifier.weight(0.95f)
+                ) {
+                    Icon(Icons.Rounded.Call, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(5.dp))
+                    Text("911", fontWeight = FontWeight.ExtraBold, style = MaterialTheme.typography.labelMedium)
+                }
+
+                OutlinedButton(
+                    onClick = { enviarSos() },
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, extraColors.danger.copy(alpha = 0.55f)),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        contentColor = extraColors.danger
+                    ),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                    modifier = Modifier.weight(1.1f)
+                ) {
+                    Icon(Icons.Rounded.MyLocation, contentDescription = null, modifier = Modifier.size(15.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = strings["home_btn_sos_short"],
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+
+                OutlinedButton(
+                    onClick = { onNavigateTo(Screen.EmergencyIceQr.route) },
+                    shape = RoundedCornerShape(14.dp),
+                    border = BorderStroke(1.dp, extraColors.danger.copy(alpha = 0.45f)),
+                    colors = ButtonDefaults.outlinedButtonColors(
+                        containerColor = MaterialTheme.colorScheme.surface,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ),
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 10.dp),
+                    modifier = Modifier.weight(1.05f)
+                ) {
+                    Icon(Icons.Rounded.QrCode2, contentDescription = null, tint = extraColors.danger, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(
+                        text = "ICE QR",
+                        fontWeight = FontWeight.Bold,
+                        style = MaterialTheme.typography.labelSmall,
+                        maxLines = 1
+                    )
+                }
+            }
+        }
+
+        // 3. GUÍA RÁPIDA DE BIENVENIDA (DESCARTABLE EN 1 TOQUE)
+        if (showQuickGuide) {
+            Surface(
+                shape = RoundedCornerShape(18.dp),
+                color = extraColors.tealSoft,
+                border = BorderStroke(1.dp, extraColors.tealAccent.copy(alpha = 0.35f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Icon(Icons.Rounded.TipsAndUpdates, null, tint = extraColors.tealAccent, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(
+                                text = strings["home_guide_title"],
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                color = extraColors.tealAccent
+                            )
+                        }
+                        TextButton(
+                            onClick = {
+                                showQuickGuide = false
+                                uxPrefs.edit().putBoolean("quick_guide_dismissed_v18", true).apply()
+                            },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp)
+                        ) {
+                            Text(strings["home_guide_dismiss"], fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Text(
+                        text = strings["home_guide_body"],
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+        }
+
+        // 4. SECCIÓN: ¿NECESITAS ATENCIÓN HOY?
+        Text(
+            text = strings["home_sec_care"],
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+
+        HomeFeatureRowCard(
+            icon = Icons.Rounded.MedicalServices,
+            accent = Color(0xFFD97706),
+            title = strings["home_card_triage_title"],
+            subtitle = strings["home_card_triage_sub"],
+            badge = "Offline",
+            onClick = { onNavigateTo(Screen.Triaje.route) }
+        )
+
+        HomeFeatureRowCard(
+            icon = Icons.Rounded.LocalHospital,
+            accent = MaterialTheme.colorScheme.primary,
+            title = strings["home_card_centers_title"],
+            subtitle = strings.fmt("home_card_centers_sub", totalCentros),
+            badge = strings.fmt("metric_unidades", totalCentros),
+            onClick = { onNavigateTo(Screen.Centros.route) }
+        )
+
+        HomeFeatureRowCard(
+            icon = Icons.Rounded.CalendarMonth,
+            accent = MaterialTheme.colorScheme.secondary,
+            title = strings["tile_citas"],
+            subtitle = strings["misalud_citas_sub"],
+            badge = strings.fmt("metric_portales", totalPortales),
+            onClick = { onNavigateTo(Screen.Citas.route) }
+        )
+
+        // 5. SECCIÓN: TU EXPEDIENTE PERSONAL (CON ESTADO EN VIVO)
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Text(
+                text = strings["home_sec_personal"],
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onBackground
+            )
+            TextButton(onClick = { onNavigateTo(Screen.MiSalud.route) }) {
+                Text(strings["home_see_all"], fontWeight = FontWeight.SemiBold)
+            }
+        }
+
+        val vacCount = cartillaActual?.vacunas?.size ?: 0
+        HomeFeatureRowCard(
+            icon = Icons.Rounded.Badge,
+            accent = Color(0xFF0284C7),
+            title = strings["cartilla_screen_title"],
+            subtitle = if (vacCount > 0) {
+                strings.fmt("home_cartilla_saved_sub", vacCount)
+            } else {
+                strings["cartilla_screen_sub"]
+            },
+            badge = if (vacCount > 0) "$vacCount 💉" else "OCR",
+            onClick = { onNavigateTo(Screen.CartillaDigital.route) }
+        )
+
+        val proximaAlarma = alarmasActivas.firstOrNull()
+        HomeFeatureRowCard(
+            icon = Icons.Rounded.Alarm,
+            accent = MaterialTheme.colorScheme.primary,
+            title = strings["medicinas_y_alarmas"],
+            subtitle = if (proximaAlarma != null) {
+                strings.fmt(
+                    "proxima_alarma",
+                    proximaAlarma.nombre,
+                    alarmManager.formatearProximoDisparo(proximaAlarma.siguienteDisparoMs, strings)
+                )
+            } else {
+                strings["programar_tomas_hint"]
+            },
+            badge = if (alarmasActivas.isNotEmpty()) {
+                strings.fmt("alarmas_activas_count", alarmasActivas.size)
+            } else {
+                strings["btn_configurar"]
+            },
+            onClick = { onNavigateTo(Screen.Medicinas.route) }
+        )
+
+        HomeFeatureRowCard(
+            icon = Icons.Rounded.Watch,
+            accent = Color(0xFF7C3AED),
+            title = strings["hc_screen_title"],
+            subtitle = if (hcSnapshot.hasAnyData()) {
+                healthConnectManager.formatCompactSummary(strings).ifBlank { strings["hc_screen_sub"] }
+            } else {
+                strings["hc_screen_sub"]
+            },
+            badge = hcSnapshot.heartRateBpm?.let { "$it bpm" } ?: "Health",
+            onClick = { onNavigateTo(Screen.SaludConectada.route) }
+        )
+
+        // 6. AVISOS OTA Y GUÍAS DE PREVENCIÓN EN TAPACHULA
         if (updateState.activeAvisos.isNotEmpty()) {
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.secondary.copy(alpha = 0.09f),
                 border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.secondary.copy(alpha = 0.30f)),
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Column(
-                    modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                    modifier = Modifier.padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp)
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Icon(
                             imageVector = Icons.Rounded.Campaign,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.secondary,
-                            modifier = Modifier.size(20.dp)
+                            modifier = Modifier.size(18.dp)
                         )
                         Spacer(Modifier.width(8.dp))
                         Text(
@@ -488,318 +523,190 @@ fun InicioScreen(
                             color = MaterialTheme.colorScheme.secondary
                         )
                     }
-                    updateState.activeAvisos.forEach { aviso ->
-                        Column {
-                            Text(
-                                text = "• ${strings.tr(aviso.titulo)} (${strings.tr(aviso.vigencia)})",
-                                style = MaterialTheme.typography.labelMedium,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Text(
-                                text = strings.tr(aviso.detalle),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
+                    updateState.activeAvisos.take(3).forEach { aviso ->
+                        Text(
+                            text = "• ${strings.tr(aviso.titulo)} (${strings.tr(aviso.vigencia)})",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        Text(
+                            text = strings.tr(aviso.detalle),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
             }
         }
 
-        // MIS UNIDADES FAVORITAS
+        HomeFeatureRowCard(
+            icon = Icons.Rounded.Healing,
+            accent = extraColors.warning,
+            title = strings["tile_prevencion"],
+            subtitle = strings.fmt("metric_guias", totalGuias),
+            badge = "$totalGuias",
+            onClick = { onNavigateTo(Screen.Prevencion.route) }
+        )
+
+        // FAVORITOS GUARDADOS
         if (centrosFavoritos.isNotEmpty()) {
             Text(
                 text = strings["mis_favoritas"],
                 style = MaterialTheme.typography.titleMedium,
-                color = MaterialTheme.colorScheme.onBackground,
                 fontWeight = FontWeight.Bold
             )
-            centrosFavoritos.take(4).forEach { fav ->
+            centrosFavoritos.take(4).forEach { centro ->
                 Surface(
                     shape = RoundedCornerShape(16.dp),
                     color = MaterialTheme.colorScheme.surface,
                     border = BorderStroke(0.75.dp, extraColors.hairlineBorder),
-                    modifier = Modifier.fillMaxWidth()
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(16.dp))
+                        .clickable { onVerCentroEnMapa(centro.id) }
                 ) {
                     Row(
-                        modifier = Modifier.padding(14.dp),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
+                        modifier = Modifier.padding(12.dp)
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                            Icon(
-                                Icons.Rounded.Star,
-                                contentDescription = null,
-                                tint = Color(0xFFF59E0BL),
-                                modifier = Modifier.size(20.dp)
-                            )
-                            Spacer(Modifier.width(10.dp))
-                            Column {
-                                Text(
-                                    text = fav.nombre,
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Text(
-                                    text = strings.tipoCentro(fav.tipo),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                            }
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            if (fav.telefono.isNotBlank()) {
-                                OutlinedButton(
-                                    onClick = { llamar(fav.telefono) },
-                                    shape = RoundedCornerShape(10.dp),
-                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                                ) {
-                                    Text(strings["btn_llamar"], style = MaterialTheme.typography.labelSmall)
-                                }
-                            }
-                            Button(
-                                onClick = { onVerCentroEnMapa(fav.id) },
-                                shape = RoundedCornerShape(10.dp),
-                                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp)
-                            ) {
-                                Text(strings["btn_mapa"], style = MaterialTheme.typography.labelSmall)
-                            }
-                        }
-                    }
-                }
-            }
-        }
-
-        // ACCESO RÁPIDO A FICHA MÉDICA ICE
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = extraColors.tonalSurface,
-            border = BorderStroke(0.75.dp, extraColors.hairlineBorder),
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .clickable { onNavigateTo(Screen.Perfil.route) }
-        ) {
-            Row(
-                modifier = Modifier.padding(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                    Icon(
-                        imageVector = Icons.Rounded.Badge,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Column {
-                        Text(
-                            text = strings["ficha_ice_titulo"],
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = FontWeight.Bold
-                        )
-                        Text(
-                            text = if (fichaIce.estaCompleta()) {
-                                listOfNotNull(
-                                    fichaIce.tipoSangre.takeIf { it.isNotBlank() }?.let { strings.fmt("ice_sangre", it) },
-                                    fichaIce.contactoTelefono.takeIf { it.isNotBlank() }?.let { strings.fmt("ice_tel", it) }
-                                ).joinToString(" · ").ifBlank { strings["ice_lista_perfil"] }
-                            } else {
-                                strings["ice_guarda_hint"]
-                            },
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                }
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    text = strings["btn_abrir"],
-                    style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.primary,
-                    fontWeight = FontWeight.Bold
-                )
-            }
-        }
-
-        // SALUD ANIMAL Y CARTILLA DE MASCOTAS
-        if (tieneMascotas) {
-            Surface(
-                shape = RoundedCornerShape(18.dp),
-                color = MaterialTheme.colorScheme.surface,
-                border = BorderStroke(0.75.dp, extraColors.hairlineBorder),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(18.dp))
-                    .clickable { onNavigateTo(Screen.Perfil.route) }
-            ) {
-                Row(
-                    modifier = Modifier.padding(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween
-                ) {
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                        Icon(
-                            imageVector = Icons.Rounded.Pets,
-                            contentDescription = null,
-                            tint = Color(0xFF0D9488L)
-                        )
+                        Icon(Icons.Rounded.Star, null, tint = extraColors.warning, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(10.dp))
-                        Column {
+                        Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = strings["salud_animal_titulo"],
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold
+                                text = centro.nombre,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
                             )
                             Text(
-                                text = if (mascotas.isEmpty()) {
-                                    strings["mascotas_registra_hint"]
-                                } else {
-                                    mascotas.joinToString(", ") { "${it.nombre} (${strings.especieMascota(it.especie)})" }
-                                },
-                                style = MaterialTheme.typography.labelSmall,
+                                text = strings.tr(centro.horario),
+                                style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis
                             )
                         }
+                        Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = strings["btn_ver"],
-                        style = MaterialTheme.typography.labelMedium,
-                        color = Color(0xFF0D9488L),
-                        fontWeight = FontWeight.Bold
-                    )
                 }
             }
         }
 
-        // RED HOSPITALARIA DE TAPACHULA (2º NIVEL Y 3ER NIVEL)
-        Surface(
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surface,
-            border = BorderStroke(0.75.dp, extraColors.hairlineBorder),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(
-                modifier = Modifier.padding(18.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.primary.copy(alpha = 0.12f),
-                        modifier = Modifier.size(36.dp)
-                    ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            Icon(
-                                imageVector = Icons.Rounded.MedicalServices,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.primary,
-                                modifier = Modifier.size(20.dp)
-                            )
-                        }
-                    }
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = strings["red_hospitalaria_titulo"],
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
-
-                Text(
-                    text = strings["red_hosp_general"],
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-
-                Text(
-                    text = strings["red_hosp_ciudad_salud"],
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                )
-            }
+        // MASCOTAS (solo si el usuario activó que tiene mascotas)
+        if (tieneMascotas) {
+            HomeFeatureRowCard(
+                icon = Icons.Rounded.Pets,
+                accent = Color(0xFF0F766E),
+                title = strings.fmt("cartilla_mascotas", mascotas.size),
+                subtitle = strings["mascotas_si_sub"],
+                badge = "${mascotas.size}",
+                onClick = { onNavigateTo(Screen.Perfil.route) }
+            )
         }
 
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(6.dp))
     }
 }
 
 @Composable
-private fun DashboardQuickTile(
-    titulo: String,
-    metrica: String,
-    icono: ImageVector,
-    acento: Color,
-    modifier: Modifier = Modifier,
+private fun HomeQuickChip(
+    label: String,
+    tint: Color,
+    onClick: () -> Unit
+) {
+    Surface(
+        shape = RoundedCornerShape(999.dp),
+        color = tint.copy(alpha = 0.12f),
+        border = BorderStroke(0.75.dp, tint.copy(alpha = 0.30f)),
+        modifier = Modifier
+            .clip(RoundedCornerShape(999.dp))
+            .clickable(onClick = onClick)
+    ) {
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            maxLines = 1,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp)
+        )
+    }
+}
+
+@Composable
+private fun HomeFeatureRowCard(
+    icon: ImageVector,
+    accent: Color,
+    title: String,
+    subtitle: String,
+    badge: String?,
     onClick: () -> Unit
 ) {
     val extraColors = LocalAppExtraColors.current
     Surface(
-        shape = RoundedCornerShape(20.dp),
+        shape = RoundedCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surface,
         border = BorderStroke(0.75.dp, extraColors.hairlineBorder),
-        modifier = modifier
-            .height(132.dp)
-            .clip(RoundedCornerShape(20.dp))
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
             .clickable(onClick = onClick)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.SpaceBetween
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.padding(14.dp)
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Top
+            Surface(
+                shape = RoundedCornerShape(13.dp),
+                color = accent.copy(alpha = 0.13f),
+                modifier = Modifier.size(44.dp)
             ) {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = acento.copy(alpha = 0.14f),
-                    modifier = Modifier.size(42.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = icono,
-                            contentDescription = null,
-                            tint = acento,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
                 }
-
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Spacer(Modifier.height(2.dp))
+                Text(
+                    text = subtitle,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            if (!badge.isNullOrBlank()) {
+                Spacer(Modifier.width(8.dp))
                 Surface(
                     shape = RoundedCornerShape(999.dp),
-                    color = extraColors.tonalSurface
+                    color = accent.copy(alpha = 0.12f)
                 ) {
                     Text(
-                        text = metrica,
+                        text = badge,
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                        color = accent,
+                        fontWeight = FontWeight.Bold,
                         maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
                     )
                 }
             }
-
-            Text(
-                text = titulo,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+            Spacer(Modifier.width(4.dp))
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.size(20.dp)
             )
         }
     }

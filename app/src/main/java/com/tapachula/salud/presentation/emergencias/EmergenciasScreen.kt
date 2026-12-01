@@ -25,10 +25,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Healing
 import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.MedicalInformation
+import androidx.compose.material.icons.rounded.MedicalServices
 import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Phone
+import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -62,6 +65,9 @@ import com.tapachula.salud.util.CentroActionsHelper
 fun EmergenciasScreen(
     repository: SaludTapachulaRepository,
     userHealthPrefsManager: UserHealthPrefsManager,
+    onOpenTriaje: () -> Unit = {},
+    onOpenIceQr: () -> Unit = {},
+    onOpenPrevencion: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -108,6 +114,78 @@ fun EmergenciasScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(bottom = 28.dp)
     ) {
+        // ACCESOS RÁPIDOS DE ORIENTACIÓN: Triaje · Mi ICE QR · Prevención
+        item {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Surface(
+                    onClick = onOpenTriaje,
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color(0xFFD97706).copy(alpha = 0.12f),
+                    border = BorderStroke(0.75.dp, Color(0xFFD97706).copy(alpha = 0.35f)),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp)
+                    ) {
+                        Icon(Icons.Rounded.MedicalServices, null, tint = Color(0xFFD97706), modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = strings["tile_triaje"],
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                    }
+                }
+                Surface(
+                    onClick = onOpenIceQr,
+                    shape = RoundedCornerShape(14.dp),
+                    color = extraColors.danger.copy(alpha = 0.11f),
+                    border = BorderStroke(0.75.dp, extraColors.danger.copy(alpha = 0.35f)),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp)
+                    ) {
+                        Icon(Icons.Rounded.QrCode2, null, tint = extraColors.danger, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = strings["tile_ice_qr"],
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                    }
+                }
+                Surface(
+                    onClick = onOpenPrevencion,
+                    shape = RoundedCornerShape(14.dp),
+                    color = extraColors.tealAccent.copy(alpha = 0.12f),
+                    border = BorderStroke(0.75.dp, extraColors.tealAccent.copy(alpha = 0.35f)),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 6.dp)
+                    ) {
+                        Icon(Icons.Rounded.Healing, null, tint = extraColors.tealAccent, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            text = strings["tab_prevencion"],
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+
         // BANNER PRINCIPAL 911
         item {
             Surface(

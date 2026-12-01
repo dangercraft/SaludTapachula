@@ -727,7 +727,40 @@ val BaseStringsEs: LinkedHashMap<String, String> = linkedMapOf(
     "backup_btn_import" to "Restaurar JSON",
     "backup_export_ok" to "✓ Respaldo guardado correctamente en tu teléfono.",
     "backup_import_ok" to "✓ Respaldo restaurado con éxito. Todos tus datos fueron recuperados.",
-    "backup_err" to "No se pudo leer o guardar el archivo de respaldo. Verifica que sea un JSON válido de Salud Tapachula."
+    "backup_err" to "No se pudo leer o guardar el archivo de respaldo. Verifica que sea un JSON válido de Salud Tapachula.",
+
+    // v1.8.0 — Navegación intuitiva (5 pestañas), Mi Salud Hub e Inicio guiado
+    "tab_mi_salud" to "Mi Salud",
+    "home_greeting_question" to "¿Qué necesitas hoy?",
+    "home_quick_search_hint" to "Buscar clínica, farmacia, dengue, pediatra...",
+    "home_chip_open_now" to "Abiertos ahora",
+    "home_chip_feel_sick" to "Me siento mal",
+    "home_chip_vaccines" to "Mis vacunas",
+    "home_btn_sos_short" to "Alerta SOS",
+    "home_guide_title" to "Guía rápida en 3 pasos",
+    "home_guide_dismiss" to "¡Entendido!",
+    "home_guide_body" to "1) Usa el buscador o 'Abiertos ahora' para encontrar clínicas cercanas.\n2) Abre 'Mi Salud' abajo para tu Cartilla Digital OCR, medicinas, smartwatch y QR de emergencia.\n3) Toca la bandera arriba para cambiar de idioma cuando quieras.",
+    "home_sec_care" to "¿Necesitas atención hoy?",
+    "home_card_triage_title" to "¿Me siento mal? Triaje rápido",
+    "home_card_triage_sub" to "Te orienta en segundos si ir a Urgencias, Centro de Salud o casa",
+    "home_card_centers_title" to "Clínicas, Hospitales y Farmacias",
+    "home_card_centers_sub" to "{0} unidades en Tapachula con filtro 'Abierto ahora'",
+    "home_sec_personal" to "Tu expediente personal",
+    "home_see_all" to "Ver todo",
+    "home_cartilla_saved_sub" to "✓ {0} vacunas registradas en tu cartilla digital",
+    "misalud_title" to "Mi Salud y Expediente",
+    "misalud_sub" to "Todo tu historial médico, vacunas, alarmas y smartwatch en un solo lugar",
+    "misalud_ice_card_title" to "Ficha de Emergencia ({0})",
+    "misalud_ice_incomplete" to "Guarda tu sangre, alergias y contacto para emergencias",
+    "misalud_btn_show_qr" to "Ver QR ICE",
+    "misalud_btn_edit" to "Editar",
+    "misalud_med_vitals_summary" to "{0} alarmas activas · {1} signos vitales registrados",
+    "misalud_citas_sub" to "Portales oficiales IMSS, IMSS-Bienestar, ISSSTE e ISSTECH",
+    "misalud_settings_title" to "Ajustes, Idioma y Respaldo",
+    "misalud_settings_sub" to "Idiomas, tema oscuro, letra grande, respaldo JSON y actualizaciones",
+    "perfil_sec_general" to "Idioma y Actualizaciones",
+    "perfil_sec_health" to "Expediente Médico y Dispositivos",
+    "perfil_sec_backup" to "Respaldo y Datos Locales"
 )
 
 val StringsEs = AppStrings(

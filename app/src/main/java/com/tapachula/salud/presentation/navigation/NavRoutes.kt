@@ -5,6 +5,7 @@ import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.Healing
 import androidx.compose.material.icons.rounded.HealthAndSafety
 import androidx.compose.material.icons.rounded.Home
@@ -19,8 +20,11 @@ import androidx.compose.ui.graphics.vector.ImageVector
 sealed class Screen(val route: String, val title: String, val icon: ImageVector) {
     object Inicio : Screen("inicio", "Inicio", Icons.Rounded.Home)
     object Centros : Screen("centros", "Centros", Icons.Rounded.LocalHospital)
-    object Emergencias : Screen("emergencias", "Auxilio", Icons.Rounded.HealthAndSafety)
     object Mapa : Screen("mapa", "Mapa", Icons.Rounded.Map)
+    object MiSalud : Screen("mi_salud", "Mi Salud", Icons.Rounded.Favorite)
+    object Emergencias : Screen("emergencias", "Auxilio", Icons.Rounded.HealthAndSafety)
+
+    // Sub-pantallas organizadas bajo Mi Salud, Auxilio y Ajustes
     object Citas : Screen("citas", "Citas", Icons.Rounded.CalendarMonth)
     object Prevencion : Screen("prevencion", "Prevención", Icons.Rounded.Healing)
     object Perfil : Screen("perfil", "Perfil", Icons.Rounded.AccountCircle)
@@ -32,11 +36,11 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector)
     object Triaje : Screen("triaje", "Triaje", Icons.Rounded.MedicalServices)
 }
 
+/** 5 pestañas limpias con etiquetas siempre visibles (estándar Material 3). */
 val bottomNavScreens = listOf(
     Screen.Inicio,
     Screen.Centros,
-    Screen.Emergencias,
     Screen.Mapa,
-    Screen.Citas,
-    Screen.Prevencion
+    Screen.MiSalud,
+    Screen.Emergencias
 )

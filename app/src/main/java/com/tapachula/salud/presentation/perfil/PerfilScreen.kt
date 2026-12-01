@@ -272,6 +272,14 @@ fun PerfilScreen(
             }
         }
 
+        // SECCIÓN 1: IDIOMA Y ACTUALIZACIONES
+        Text(
+            text = strings["perfil_sec_general"],
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary
+        )
+
         // Selector de Idioma Mundial (descarga bajo demanda + confirmación)
         Surface(
             shape = RoundedCornerShape(18.dp),
@@ -736,6 +744,14 @@ fun PerfilScreen(
             }
         }
 
+        // SECCIÓN 2: EXPEDIENTE MÉDICO Y DISPOSITIVOS
+        Text(
+            text = strings["perfil_sec_health"],
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary
+        )
+
         // Acceso rápido: Cartilla Nacional de Salud Digital (OCR), Smartwatches/Health Connect y Pantalla ICE QR
         Surface(
             shape = RoundedCornerShape(18.dp),
@@ -845,6 +861,14 @@ fun PerfilScreen(
                 }
             }
         }
+
+        // SECCIÓN 3: RESPALDO Y DATOS LOCALES
+        Text(
+            text = strings["perfil_sec_backup"],
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary
+        )
 
         // Respaldo y Restauración Local en JSON
         Surface(

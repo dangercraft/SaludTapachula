@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -21,11 +22,15 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -149,14 +154,31 @@ class MainActivity : ComponentActivity() {
                     prefs.edit().putBoolean("dark_mode", next).apply()
                 }
 
+                val activeLangCode by languagePackManager.activeLanguageCode.collectAsState()
+                val activeLang = remember(activeLangCode) {
+                    com.tapachula.salud.data.i18n.LanguageCatalog.findByCode(activeLangCode)
+                }
+
                 Scaffold(
                     containerColor = MaterialTheme.colorScheme.background,
                     topBar = {
                         MinimalSaludTopBar(
                             isDarkMode = isDarkMode,
-                            isPerfilActive = currentRoute == Screen.Perfil.route || currentRoute == Screen.Idiomas.route,
+                            isPerfilActive = currentRoute == Screen.Perfil.route,
+                            isIdiomaActive = currentRoute == Screen.Idiomas.route,
+                            activeLangFlag = activeLang.flag,
+                            activeLangCode = activeLang.code.substringBefore('-').uppercase(),
                             hasUpdateAvailable = updateState.hasApkUpdate || updateState.hasCatalogUpdate,
                             onToggleTheme = alternarTema,
+                            onOpenIdiomas = {
+                                if (currentRoute == Screen.Idiomas.route) {
+                                    navController.popBackStack()
+                                } else {
+                                    navController.navigate(Screen.Idiomas.route) {
+                                        launchSingleTop = true
+                                    }
+                                }
+                            },
                             onOpenPerfil = {
                                 if (currentRoute == Screen.Perfil.route) {
                                     navController.popBackStack()
@@ -183,20 +205,33 @@ class MainActivity : ComponentActivity() {
                                     containerColor = Color.Transparent,
                                     modifier = Modifier
                                         .navigationBarsPadding()
-                                        .defaultMinSize(minHeight = 64.dp)
+                                        .defaultMinSize(minHeight = 68.dp)
                                 ) {
                                     bottomNavScreens.forEach { screen ->
                                         val selected = when (screen) {
+                                            Screen.Centros -> currentRoute?.startsWith("centros") == true
                                             Screen.Mapa -> currentRoute?.startsWith("mapa") == true
+                                            Screen.MiSalud -> currentRoute in setOf(
+                                                Screen.MiSalud.route,
+                                                Screen.CartillaDigital.route,
+                                                Screen.Medicinas.route,
+                                                Screen.SaludConectada.route,
+                                                Screen.EmergencyIceQr.route,
+                                                Screen.Citas.route
+                                            )
+                                            Screen.Emergencias -> currentRoute in setOf(
+                                                Screen.Emergencias.route,
+                                                Screen.Triaje.route,
+                                                Screen.Prevencion.route
+                                            )
                                             else -> currentRoute == screen.route
                                         }
                                         val tabLabel = when (screen) {
                                             Screen.Inicio -> strings["tab_inicio"]
                                             Screen.Centros -> strings["tab_centros"]
-                                            Screen.Emergencias -> strings["tab_auxilio"]
                                             Screen.Mapa -> strings["tab_mapa"]
-                                            Screen.Citas -> strings["tab_citas"]
-                                            Screen.Prevencion -> strings["tab_prevencion"]
+                                            Screen.MiSalud -> strings["tab_mi_salud"]
+                                            Screen.Emergencias -> strings["tab_auxilio"]
                                             else -> screen.title
                                         }
 
@@ -217,10 +252,11 @@ class MainActivity : ComponentActivity() {
                                                     text = tabLabel,
                                                     style = MaterialTheme.typography.labelSmall,
                                                     fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                                    maxLines = 1
+                                                    maxLines = 1,
+                                                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                                                 )
                                             },
-                                            alwaysShowLabel = false,
+                                            alwaysShowLabel = true,
                                             colors = NavigationBarItemDefaults.colors(
                                                 selectedIconColor = MaterialTheme.colorScheme.primary,
                                                 selectedTextColor = MaterialTheme.colorScheme.primary,
@@ -261,8 +297,12 @@ class MainActivity : ComponentActivity() {
 fun MinimalSaludTopBar(
     isDarkMode: Boolean,
     isPerfilActive: Boolean,
+    isIdiomaActive: Boolean,
+    activeLangFlag: String,
+    activeLangCode: String,
     hasUpdateAvailable: Boolean,
     onToggleTheme: () -> Unit,
+    onOpenIdiomas: () -> Unit,
     onOpenPerfil: () -> Unit
 ) {
     val extraColors = LocalAppExtraColors.current
@@ -273,7 +313,8 @@ fun MinimalSaludTopBar(
                 Text(
                     text = strings["app_title"],
                     style = MaterialTheme.typography.titleLarge,
-                    color = MaterialTheme.colorScheme.onBackground
+                    color = MaterialTheme.colorScheme.onBackground,
+                    maxLines = 1
                 )
                 Text(
                     text = strings["app_subtitle"],
@@ -284,10 +325,41 @@ fun MinimalSaludTopBar(
         },
         actions = {
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
                 verticalAlignment = Alignment.CenterVertically,
-                modifier = Modifier.padding(end = 12.dp)
+                modifier = Modifier.padding(end = 10.dp)
             ) {
+                // Acceso directo en 1 toque al selector mundial de idiomas
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = if (isIdiomaActive) {
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
+                    } else {
+                        extraColors.tonalSurface
+                    },
+                    border = BorderStroke(
+                        width = if (isIdiomaActive) 1.25.dp else 0.75.dp,
+                        color = if (isIdiomaActive) MaterialTheme.colorScheme.primary else extraColors.hairlineBorder
+                    ),
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(999.dp))
+                        .clickable(onClick = onOpenIdiomas)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 9.dp, vertical = 6.dp)
+                    ) {
+                        Text(text = activeLangFlag, style = MaterialTheme.typography.labelMedium)
+                        Spacer(Modifier.width(3.dp))
+                        Text(
+                            text = activeLangCode,
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = if (isIdiomaActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+
                 Box {
                     Surface(
                         shape = CircleShape,
@@ -311,14 +383,14 @@ fun MinimalSaludTopBar(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Rounded.AccountCircle,
+                                imageVector = Icons.Rounded.Settings,
                                 contentDescription = strings["cd_perfil"],
                                 tint = if (isPerfilActive) {
                                     MaterialTheme.colorScheme.primary
                                 } else {
                                     MaterialTheme.colorScheme.onSurface
                                 },
-                                modifier = Modifier.size(20.dp)
+                                modifier = Modifier.size(19.dp)
                             )
                         }
                     }

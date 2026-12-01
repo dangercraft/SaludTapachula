@@ -92,6 +92,8 @@ fun CentrosSaludScreen(
     repository: SaludTapachulaRepository,
     userHealthPrefsManager: UserHealthPrefsManager,
     onVerEnMapa: (String) -> Unit,
+    consultaInicial: String = "",
+    soloAbiertosInicial: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -101,11 +103,11 @@ fun CentrosSaludScreen(
     val favoritosIds by userHealthPrefsManager.favoritosIds.collectAsState()
 
     var categoriaSeleccionada by remember { mutableStateOf<TipoCentro?>(null) }
-    var soloAbiertosAhora by remember { mutableStateOf(false) }
+    var soloAbiertosAhora by remember(soloAbiertosInicial) { mutableStateOf(soloAbiertosInicial) }
     var solo24h by remember { mutableStateOf(false) }
     var soloFavoritos by remember { mutableStateOf(false) }
     var ordenarPorCercania by remember { mutableStateOf(false) }
-    var textoBusqueda by remember { mutableStateOf("") }
+    var textoBusqueda by remember(consultaInicial) { mutableStateOf(consultaInicial) }
     var userLocation by remember { mutableStateOf(CentroActionsHelper.obtenerUltimaUbicacion(context)) }
     var centroAReportar by remember { mutableStateOf<CentroSalud?>(null) }
 
