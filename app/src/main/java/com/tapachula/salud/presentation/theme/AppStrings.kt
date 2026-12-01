@@ -820,7 +820,7 @@ val BaseStringsEs: LinkedHashMap<String, String> = linkedMapOf(
     "doctor_note_int_mild" to "Leve",
     "doctor_note_int_mod" to "Moderado",
     "doctor_note_int_high" to "Fuerte",
-    "reportar_web_btn" to "Enviar en sevillalabs.qd.je",
+    "reportar_web_btn" to "Enviar en sevillalabs.org",
     "reportar_share_btn" to "Compartir texto"
 )
 

@@ -106,7 +106,7 @@ object CentroActionsHelper {
         motivo: String,
         detalle: String
     ) {
-        val url = "https://sevillalabs.qd.je/?reportar=1" +
+        val url = "https://sevillalabs.org/?reportar=1" +
             "&centro=${Uri.encode(centro.nombre)}" +
             "&id=${Uri.encode(centro.id)}" +
             "&motivo=${Uri.encode(motivo)}" +
