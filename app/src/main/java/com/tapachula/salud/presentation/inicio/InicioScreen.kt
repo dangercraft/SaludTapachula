@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
@@ -75,6 +76,7 @@ import com.tapachula.salud.data.health.HealthConnectManager
 import com.tapachula.salud.data.local.UserHealthPrefsManager
 import com.tapachula.salud.data.repository.SaludTapachulaRepository
 import com.tapachula.salud.data.update.AppUpdateManager
+import com.tapachula.salud.domain.model.TipoCentro
 import com.tapachula.salud.presentation.navigation.Screen
 import com.tapachula.salud.presentation.theme.LocalAppExtraColors
 import com.tapachula.salud.presentation.theme.LocalAppStrings
@@ -99,7 +101,7 @@ fun InicioScreen(
     healthConnectManager: HealthConnectManager,
     cartillaManager: CartillaDigitalManager,
     onNavigateTo: (String) -> Unit,
-    onBuscarCentros: (query: String, openNow: Boolean) -> Unit,
+    onBuscarCentros: (query: String, openNow: Boolean, tipo: TipoCentro?) -> Unit,
     onVerCentroEnMapa: (String) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -118,6 +120,7 @@ fun InicioScreen(
     val updateState by updateManager.uiState.collectAsState()
     val cartillas by cartillaManager.cartillas.collectAsState()
     val hcSnapshot by healthConnectManager.snapshot.collectAsState()
+    val historialBusquedas by userHealthPrefsManager.historialBusquedas.collectAsState()
 
     val uxPrefs = remember { context.getSharedPreferences("salud_tapachula_ux_prefs", Context.MODE_PRIVATE) }
     var showQuickGuide by remember { mutableStateOf(!uxPrefs.getBoolean("quick_guide_dismissed_v18", false)) }
@@ -225,7 +228,8 @@ fun InicioScreen(
                     if (quickQuery.isNotBlank()) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             IconButton(onClick = {
-                                onBuscarCentros(quickQuery.trim(), false)
+                                userHealthPrefsManager.registrarBusquedaReciente(quickQuery.trim())
+                                onBuscarCentros(quickQuery.trim(), false, null)
                                 quickQuery = ""
                             }) {
                                 Icon(
@@ -245,7 +249,8 @@ fun InicioScreen(
                 keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
                 keyboardActions = KeyboardActions(
                     onSearch = {
-                        onBuscarCentros(quickQuery.trim(), false)
+                        userHealthPrefsManager.registrarBusquedaReciente(quickQuery.trim())
+                        onBuscarCentros(quickQuery.trim(), false, null)
                         quickQuery = ""
                     }
                 ),
@@ -256,6 +261,41 @@ fun InicioScreen(
                     unfocusedBorderColor = extraColors.hairlineBorder
                 )
             )
+
+            // Búsquedas recientes (hasta 5) en 1 toque cuando el buscador está vacío
+            if (quickQuery.isBlank() && historialBusquedas.isNotEmpty()) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(
+                        text = strings["search_recent_title"],
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                    Text(
+                        text = strings["search_recent_clear"],
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.primary,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable { userHealthPrefsManager.limpiarHistorialBusquedas() }
+                            .padding(horizontal = 6.dp, vertical = 2.dp)
+                    )
+                }
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    items(historialBusquedas) { item ->
+                        HomeQuickChip(
+                            label = "🕒 $item",
+                            tint = MaterialTheme.colorScheme.primary,
+                            onClick = { quickQuery = item }
+                        )
+                    }
+                }
+            }
 
             // RESULTADOS INSTANTÁNEOS EN VIVO AL ESCRIBIR SÍNTOMAS O SERVICIOS EN INICIO
             val queryTrim = quickQuery.trim()
@@ -278,7 +318,9 @@ fun InicioScreen(
                         guia = guiasSintoma.first(),
                         initiallyExpanded = true,
                         onSecondaryAction = { onNavigateTo(Screen.Triaje.route) },
-                        secondaryActionLabel = strings["orient_see_more_guides"]
+                        secondaryActionLabel = strings["orient_see_more_guides"],
+                        userHealthPrefsManager = userHealthPrefsManager,
+                        onFilterLaboratorios = { onBuscarCentros("", false, TipoCentro.LABORATORIO) }
                     )
                 }
 
@@ -287,7 +329,9 @@ fun InicioScreen(
                     query = queryTrim,
                     tieneGuiaOffline = guiasSintoma.isNotEmpty(),
                     onSecondaryAction = { onNavigateTo(Screen.Triaje.route) },
-                    secondaryActionLabel = strings["orient_see_more_guides"]
+                    secondaryActionLabel = strings["orient_see_more_guides"],
+                    userHealthPrefsManager = userHealthPrefsManager,
+                    onFilterLaboratorios = { onBuscarCentros("", false, TipoCentro.LABORATORIO) }
                 )
 
                 // 2) CENTROS MÉDICOS RECOMENDADOS EN TAPACHULA JUSTO DEBAJO
@@ -317,7 +361,10 @@ fun InicioScreen(
                             )
                             matchesEnVivo.take(4).forEach { centro ->
                                 Surface(
-                                    onClick = { onVerCentroEnMapa(centro.id) },
+                                    onClick = {
+                                        userHealthPrefsManager.registrarBusquedaReciente(queryTrim)
+                                        onVerCentroEnMapa(centro.id)
+                                    },
                                     shape = RoundedCornerShape(12.dp),
                                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
                                     modifier = Modifier.fillMaxWidth()
@@ -355,7 +402,8 @@ fun InicioScreen(
                             }
                             Button(
                                 onClick = {
-                                    onBuscarCentros(queryTrim, false)
+                                    userHealthPrefsManager.registrarBusquedaReciente(queryTrim)
+                                    onBuscarCentros(queryTrim, false, null)
                                     quickQuery = ""
                                 },
                                 shape = RoundedCornerShape(12.dp),
@@ -377,7 +425,21 @@ fun InicioScreen(
                     HomeQuickChip(
                         label = "🟢 ${strings["home_chip_open_now"]}",
                         tint = extraColors.tealAccent,
-                        onClick = { onBuscarCentros("", true) }
+                        onClick = { onBuscarCentros("", true, null) }
+                    )
+                }
+                item {
+                    HomeQuickChip(
+                        label = "🔬 ${strings["home_chip_studies"]}",
+                        tint = Color(0xFF0284C7),
+                        onClick = { onBuscarCentros("", false, TipoCentro.LABORATORIO) }
+                    )
+                }
+                item {
+                    HomeQuickChip(
+                        label = "💊 ${strings["home_chip_pharmacies"]}",
+                        tint = Color(0xFF2E7D32),
+                        onClick = { onBuscarCentros("", false, TipoCentro.FARMACIA_CLINICA) }
                     )
                 }
                 item {
@@ -390,7 +452,7 @@ fun InicioScreen(
                 item {
                     HomeQuickChip(
                         label = "💉 ${strings["home_chip_vaccines"]}",
-                        tint = Color(0xFF0284C7),
+                        tint = Color(0xFF0891B2),
                         onClick = { onNavigateTo(Screen.CartillaDigital.route) }
                     )
                 }

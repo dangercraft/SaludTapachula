@@ -82,6 +82,7 @@ class UserHealthPrefsManager(context: Context) {
         private const val KEY_MASCOTAS_JSON = "mascotas_json"
         private const val KEY_VITALES_JSON = "signos_vitales_json"
         private const val KEY_RECETAS_JSON = "recetas_guardadas_json"
+        private const val KEY_HISTORIAL_BUSQUEDAS = "historial_busquedas_json"
     }
 
     private val appContext = context.applicationContext
@@ -124,6 +125,36 @@ class UserHealthPrefsManager(context: Context) {
 
     private val _recetasGuardadas = MutableStateFlow(cargarRecetas())
     val recetasGuardadas: StateFlow<List<RecetaGuardada>> = _recetasGuardadas.asStateFlow()
+
+    private val _historialBusquedas = MutableStateFlow(cargarHistorialBusquedas())
+    val historialBusquedas: StateFlow<List<String>> = _historialBusquedas.asStateFlow()
+
+    fun registrarBusquedaReciente(query: String) {
+        val limpia = query.trim()
+        if (limpia.length < 2) return
+        val actual = _historialBusquedas.value
+            .filterNot { it.equals(limpia, ignoreCase = true) }
+        val nueva = (listOf(limpia) + actual).take(5)
+        prefs.edit().putString(KEY_HISTORIAL_BUSQUEDAS, JSONArray(nueva).toString()).apply()
+        _historialBusquedas.value = nueva
+    }
+
+    fun limpiarHistorialBusquedas() {
+        prefs.edit().remove(KEY_HISTORIAL_BUSQUEDAS).apply()
+        _historialBusquedas.value = emptyList()
+    }
+
+    private fun cargarHistorialBusquedas(): List<String> {
+        val raw = prefs.getString(KEY_HISTORIAL_BUSQUEDAS, null) ?: return emptyList()
+        return runCatching {
+            val arr = JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    arr.optString(i).trim().takeIf { it.isNotBlank() }?.let { add(it) }
+                }
+            }
+        }.getOrDefault(emptyList())
+    }
 
     fun toggleIdioma() {
         val next = if (_idiomaCodigo.value == "es") "en" else "es"

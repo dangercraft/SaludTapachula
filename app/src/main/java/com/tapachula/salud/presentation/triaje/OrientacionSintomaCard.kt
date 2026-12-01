@@ -7,6 +7,7 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,28 +15,37 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Block
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Description
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.LocalHospital
 import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.Science
 import androidx.compose.material.icons.rounded.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -48,8 +58,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.tapachula.salud.data.local.UserHealthPrefsManager
+import com.tapachula.salud.presentation.centros.PillFilterItem
 import com.tapachula.salud.presentation.theme.LocalAppExtraColors
 import com.tapachula.salud.presentation.theme.LocalAppStrings
+import com.tapachula.salud.util.CentroActionsHelper
 import com.tapachula.salud.util.EstadoBusquedaOnline
 import com.tapachula.salud.util.GuiaSintomaOrientacion
 import com.tapachula.salud.util.OnlineSintomasSearcher
@@ -68,12 +81,15 @@ fun OrientacionSintomaCard(
     secondaryActionLabel: String? = null,
     fuenteOnlineNombre: String? = null,
     fuenteOnlineUrl: String? = null,
+    userHealthPrefsManager: UserHealthPrefsManager? = null,
+    onFilterLaboratorios: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val extraColors = LocalAppExtraColors.current
     val strings = LocalAppStrings.current
     var expanded by remember(guia.id, initiallyExpanded) { mutableStateOf(initiallyExpanded) }
+    var showDoctorNoteDialog by remember { mutableStateOf(false) }
     val trText: (String) -> String = { raw ->
         if (fuenteOnlineNombre != null) raw else strings.tr(raw)
     }
@@ -294,6 +310,31 @@ fun OrientacionSintomaCard(
                         }
                     }
 
+                    if (guia.id == "estudios_rayos_x" && onFilterLaboratorios != null) {
+                        Button(
+                            onClick = onFilterLaboratorios,
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Rounded.Science, null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(strings["orient_btn_view_labs"], fontWeight = FontWeight.Bold)
+                        }
+                    }
+
+                    if (userHealthPrefsManager != null) {
+                        FilledTonalButton(
+                            onClick = { showDoctorNoteDialog = true },
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Icon(Icons.Rounded.Description, null, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(strings["orient_btn_doctor_note"], fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+
                     if (!fuenteOnlineUrl.isNullOrBlank()) {
                         OutlinedButton(
                             onClick = {
@@ -321,6 +362,81 @@ fun OrientacionSintomaCard(
             }
         }
     }
+
+    if (showDoctorNoteDialog && userHealthPrefsManager != null) {
+        val fichaIce by userHealthPrefsManager.fichaIce.collectAsState()
+        val vitales by userHealthPrefsManager.lecturasVitales.collectAsState()
+        val duraciones = listOf(
+            strings["doctor_note_dur_today"],
+            strings["doctor_note_dur_2d"],
+            strings["doctor_note_dur_3d"],
+            strings["doctor_note_dur_week"]
+        )
+        val intensidades = listOf(
+            strings["doctor_note_int_mild"],
+            strings["doctor_note_int_mod"],
+            strings["doctor_note_int_high"]
+        )
+        var duracionSel by remember { mutableStateOf(duraciones.first()) }
+        var intensidadSel by remember { mutableStateOf(intensidades[1]) }
+        var notasExtra by remember { mutableStateOf("") }
+
+        AlertDialog(
+            onDismissRequest = { showDoctorNoteDialog = false },
+            title = { Text(strings["doctor_note_title"], fontWeight = FontWeight.Bold) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        text = trText(guia.titulo),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                    Text(strings["doctor_note_duration"], style = MaterialTheme.typography.labelMedium)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(duraciones) { d ->
+                            PillFilterItem(label = d, selected = duracionSel == d, onClick = { duracionSel = d })
+                        }
+                    }
+                    Text(strings["doctor_note_intensity"], style = MaterialTheme.typography.labelMedium)
+                    LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        items(intensidades) { i ->
+                            PillFilterItem(label = i, selected = intensidadSel == i, onClick = { intensidadSel = i })
+                        }
+                    }
+                    OutlinedTextField(
+                        value = notasExtra,
+                        onValueChange = { notasExtra = it },
+                        label = { Text(strings["doctor_note_extra"]) },
+                        shape = RoundedCornerShape(12.dp),
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            },
+            confirmButton = {
+                Button(onClick = {
+                    CentroActionsHelper.compartirNotaMedicaRapida(
+                        context = context,
+                        sintoma = trText(guia.titulo),
+                        duracion = duracionSel,
+                        intensidad = intensidadSel,
+                        notasExtra = notasExtra,
+                        fichaIce = fichaIce,
+                        lecturasVitales = vitales,
+                        strings = strings
+                    )
+                    showDoctorNoteDialog = false
+                }) {
+                    Text(strings["doctor_note_send"])
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDoctorNoteDialog = false }) {
+                    Text(strings["btn_cancelar"])
+                }
+            }
+        )
+    }
 }
 
 /**
@@ -334,6 +450,8 @@ fun OnlineSymptomLookupBlock(
     tieneGuiaOffline: Boolean,
     onSecondaryAction: (() -> Unit)? = null,
     secondaryActionLabel: String? = null,
+    userHealthPrefsManager: UserHealthPrefsManager? = null,
+    onFilterLaboratorios: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -429,7 +547,9 @@ fun OnlineSymptomLookupBlock(
                     onSecondaryAction = onSecondaryAction,
                     secondaryActionLabel = secondaryActionLabel,
                     fuenteOnlineNombre = st.resultado.fuenteNombre,
-                    fuenteOnlineUrl = st.resultado.fuenteUrl
+                    fuenteOnlineUrl = st.resultado.fuenteUrl,
+                    userHealthPrefsManager = userHealthPrefsManager,
+                    onFilterLaboratorios = onFilterLaboratorios
                 )
             }
 

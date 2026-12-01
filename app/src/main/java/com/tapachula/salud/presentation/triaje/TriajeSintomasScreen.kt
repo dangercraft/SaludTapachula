@@ -39,6 +39,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.tapachula.salud.data.local.UserHealthPrefsManager
 import com.tapachula.salud.presentation.theme.LocalAppExtraColors
 import com.tapachula.salud.presentation.theme.LocalAppStrings
 import com.tapachula.salud.util.OrientadorSintomasEngine
@@ -47,6 +48,7 @@ import com.tapachula.salud.util.OrientadorSintomasEngine
 fun TriajeSintomasScreen(
     onOpenCentros: () -> Unit,
     onVolver: () -> Unit,
+    userHealthPrefsManager: UserHealthPrefsManager? = null,
     modifier: Modifier = Modifier
 ) {
     val extraColors = LocalAppExtraColors.current
@@ -161,7 +163,8 @@ fun TriajeSintomasScreen(
                     query = searchQuery.trim(),
                     tieneGuiaOffline = guiasCoincidentes.isNotEmpty(),
                     onSecondaryAction = onOpenCentros,
-                    secondaryActionLabel = strings["triaje_btn_centers"]
+                    secondaryActionLabel = strings["triaje_btn_centers"],
+                    userHealthPrefsManager = userHealthPrefsManager
                 )
             }
         }
@@ -172,7 +175,8 @@ fun TriajeSintomasScreen(
                 guia = guia,
                 initiallyExpanded = autoExpand,
                 onSecondaryAction = onOpenCentros,
-                secondaryActionLabel = strings["triaje_btn_centers"]
+                secondaryActionLabel = strings["triaje_btn_centers"],
+                userHealthPrefsManager = userHealthPrefsManager
             )
         }
     }

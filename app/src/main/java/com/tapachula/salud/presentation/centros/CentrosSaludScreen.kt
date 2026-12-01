@@ -37,6 +37,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.rounded.Call
+import androidx.compose.material.icons.rounded.Chat
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.Directions
 import androidx.compose.material.icons.rounded.Flag
@@ -88,6 +89,7 @@ import com.tapachula.salud.presentation.triaje.OnlineSymptomLookupBlock
 import com.tapachula.salud.presentation.triaje.OrientacionSintomaCard
 import com.tapachula.salud.util.CentroActionsHelper
 import com.tapachula.salud.util.EstadoHorario
+import com.tapachula.salud.util.OnlineSintomasSearcher
 import com.tapachula.salud.util.OrientadorSintomasEngine
 import kotlinx.coroutines.delay
 
@@ -99,6 +101,7 @@ fun CentrosSaludScreen(
     onOpenTriaje: () -> Unit = {},
     consultaInicial: String = "",
     soloAbiertosInicial: Boolean = false,
+    categoriaInicial: TipoCentro? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -106,8 +109,9 @@ fun CentrosSaludScreen(
     val strings = LocalAppStrings.current
     val centros by repository.centrosFlow.collectAsState()
     val favoritosIds by userHealthPrefsManager.favoritosIds.collectAsState()
+    val historialBusquedas by userHealthPrefsManager.historialBusquedas.collectAsState()
 
-    var categoriaSeleccionada by remember { mutableStateOf<TipoCentro?>(null) }
+    var categoriaSeleccionada by remember(categoriaInicial) { mutableStateOf(categoriaInicial) }
     var soloAbiertosAhora by remember(soloAbiertosInicial) { mutableStateOf(soloAbiertosInicial) }
     var solo24h by remember { mutableStateOf(false) }
     var soloFavoritos by remember { mutableStateOf(false) }
@@ -237,6 +241,21 @@ fun CentrosSaludScreen(
                 unfocusedBorderColor = extraColors.hairlineBorder
             )
         )
+
+        if (textoBusqueda.isBlank() && historialBusquedas.isNotEmpty()) {
+            LazyRow(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                contentPadding = PaddingValues(top = 8.dp)
+            ) {
+                items(historialBusquedas) { hist ->
+                    PillFilterItem(
+                        label = "🕒 $hist",
+                        selected = false,
+                        onClick = { textoBusqueda = hist }
+                    )
+                }
+            }
+        }
 
         Spacer(Modifier.height(10.dp))
 
@@ -368,7 +387,12 @@ fun CentrosSaludScreen(
                                 guia = guiaSintoma,
                                 initiallyExpanded = true,
                                 onSecondaryAction = onOpenTriaje,
-                                secondaryActionLabel = strings["orient_see_more_guides"]
+                                secondaryActionLabel = strings["orient_see_more_guides"],
+                                userHealthPrefsManager = userHealthPrefsManager,
+                                onFilterLaboratorios = {
+                                    categoriaSeleccionada = TipoCentro.LABORATORIO
+                                    textoBusqueda = ""
+                                }
                             )
                         }
                     }
@@ -379,7 +403,12 @@ fun CentrosSaludScreen(
                                 query = textoBusqueda.trim(),
                                 tieneGuiaOffline = guiaSintoma != null,
                                 onSecondaryAction = onOpenTriaje,
-                                secondaryActionLabel = strings["orient_see_more_guides"]
+                                secondaryActionLabel = strings["orient_see_more_guides"],
+                                userHealthPrefsManager = userHealthPrefsManager,
+                                onFilterLaboratorios = {
+                                    categoriaSeleccionada = TipoCentro.LABORATORIO
+                                    textoBusqueda = ""
+                                }
                             )
                         }
                     }
@@ -397,16 +426,19 @@ fun CentrosSaludScreen(
                     }
 
                     items(centrosFiltrados, key = { it.first.id }) { (centro, distanciaKm) ->
+                        val tieneWa = remember(centro.id) { CentroActionsHelper.numeroWhatsApp(centro) != null }
                         TarjetaCentroSalud(
                             centro = centro,
                             distanciaKm = distanciaKm,
                             esFavorito = favoritosIds.contains(centro.id),
+                            tieneWhatsApp = tieneWa,
                             onToggleFavorito = { userHealthPrefsManager.toggleFavorito(centro.id) },
                             onLlamar = { CentroActionsHelper.llamar(context, centro.telefono) },
                             onLlamarAlt = { centro.telefonoAlternativo?.let { CentroActionsHelper.llamar(context, it) } },
                             onVerEnMapa = { onVerEnMapa(centro.id) },
                             onComoLlegar = { CentroActionsHelper.comoLlegar(context, centro) },
                             onCompartir = { CentroActionsHelper.compartirCentro(context, centro, strings) },
+                            onWhatsApp = { CentroActionsHelper.abrirWhatsApp(context, centro, strings) },
                             onReportar = { centroAReportar = centro },
                             onAbrirWeb = { centro.enlaceCitasWeb?.let { CentroActionsHelper.abrirEnlace(context, it) } }
                         )
@@ -434,10 +466,16 @@ fun CentrosSaludScreen(
     }
 
     if (centroAReportar != null) {
+        val tieneNet = OnlineSintomasSearcher.tieneConexionInternet(context)
         DialogoReportarCambioCentro(
             centro = centroAReportar!!,
+            tieneInternet = tieneNet,
             onDismiss = { centroAReportar = null },
-            onEnviar = { motivo, detalle ->
+            onEnviarWeb = { motivo, detalle ->
+                CentroActionsHelper.abrirReporteWebSevillaLabs(context, centroAReportar!!, motivo, detalle)
+                centroAReportar = null
+            },
+            onEnviarCompartir = { motivo, detalle ->
                 CentroActionsHelper.reportarCambioCentro(context, centroAReportar!!, motivo, detalle, strings)
                 centroAReportar = null
             }
@@ -448,8 +486,10 @@ fun CentrosSaludScreen(
 @Composable
 private fun DialogoReportarCambioCentro(
     centro: CentroSalud,
+    tieneInternet: Boolean,
     onDismiss: () -> Unit,
-    onEnviar: (String, String) -> Unit
+    onEnviarWeb: (String, String) -> Unit,
+    onEnviarCompartir: (String, String) -> Unit
 ) {
     val strings = LocalAppStrings.current
     val motivos = listOf(
@@ -490,12 +530,25 @@ private fun DialogoReportarCambioCentro(
             }
         },
         confirmButton = {
-            Button(onClick = { onEnviar(motivoSeleccionado, detalle) }) {
-                Text(strings["reportar_enviar_btn"])
+            if (tieneInternet) {
+                Button(onClick = { onEnviarWeb(motivoSeleccionado, detalle) }) {
+                    Text(strings["reportar_web_btn"])
+                }
+            } else {
+                Button(onClick = { onEnviarCompartir(motivoSeleccionado, detalle) }) {
+                    Text(strings["reportar_enviar_btn"])
+                }
             }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(strings["btn_cancelar"]) }
+            Row {
+                if (tieneInternet) {
+                    TextButton(onClick = { onEnviarCompartir(motivoSeleccionado, detalle) }) {
+                        Text(strings["reportar_share_btn"])
+                    }
+                }
+                TextButton(onClick = onDismiss) { Text(strings["btn_cancelar"]) }
+            }
         }
     )
 }
@@ -596,12 +649,14 @@ private fun TarjetaCentroSalud(
     centro: CentroSalud,
     distanciaKm: Double?,
     esFavorito: Boolean,
+    tieneWhatsApp: Boolean,
     onToggleFavorito: () -> Unit,
     onLlamar: () -> Unit,
     onLlamarAlt: () -> Unit,
     onVerEnMapa: () -> Unit,
     onComoLlegar: () -> Unit,
     onCompartir: () -> Unit,
+    onWhatsApp: () -> Unit,
     onReportar: () -> Unit,
     onAbrirWeb: () -> Unit
 ) {
@@ -877,7 +932,20 @@ private fun TarjetaCentroSalud(
                 ) {
                     Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text(strings["btn_compartir"], style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold)
+                    Text(strings["btn_compartir"], style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                }
+
+                if (tieneWhatsApp) {
+                    FilledTonalButton(
+                        onClick = onWhatsApp,
+                        shape = RoundedCornerShape(12.dp),
+                        contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                        modifier = Modifier.weight(1f)
+                    ) {
+                        Icon(Icons.Rounded.Chat, contentDescription = null, tint = Color(0xFF16A34A), modifier = Modifier.size(15.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(strings["btn_whatsapp"], style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.SemiBold, maxLines = 1)
+                    }
                 }
 
                 IconButton(

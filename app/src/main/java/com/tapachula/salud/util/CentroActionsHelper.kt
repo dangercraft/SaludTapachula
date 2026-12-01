@@ -10,7 +10,10 @@ import android.location.LocationManager
 import android.net.Uri
 import androidx.core.content.ContextCompat
 import com.tapachula.salud.data.local.FichaMedicaIce
+import com.tapachula.salud.data.local.LecturaVital
+import com.tapachula.salud.data.local.TipoSignoVital
 import com.tapachula.salud.domain.model.CentroSalud
+import com.tapachula.salud.domain.model.TipoCentro
 import com.tapachula.salud.presentation.theme.AppStrings
 import com.tapachula.salud.presentation.theme.StringsEs
 import java.text.Normalizer
@@ -67,6 +70,89 @@ object CentroActionsHelper {
         if (url.isBlank()) return
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
         runCatching { context.startActivity(intent) }
+    }
+
+    /** Devuelve el número listo para WhatsApp (52 + 10 dígitos) en unidades locales que atienden citas/informes por mensaje. */
+    fun numeroWhatsApp(centro: CentroSalud): String? {
+        if (centro.tipo !in setOf(
+                TipoCentro.CLINICA_PRIVADA,
+                TipoCentro.LABORATORIO,
+                TipoCentro.DENTAL,
+                TipoCentro.ESPECIALIDADES,
+                TipoCentro.VETERINARIA
+            )
+        ) {
+            return null
+        }
+        val candidatos = listOfNotNull(centro.telefonoAlternativo, centro.telefono)
+        for (raw in candidatos) {
+            val digits = raw.filter { it.isDigit() }
+            if (digits.length == 10 && !digits.startsWith("800") && !digits.startsWith("900") && !digits.startsWith("55")) {
+                return "52$digits"
+            }
+        }
+        return null
+    }
+
+    fun abrirWhatsApp(context: Context, centro: CentroSalud, strings: AppStrings = StringsEs) {
+        val num = numeroWhatsApp(centro) ?: return
+        val msg = Uri.encode(strings.fmt("whatsapp_prefill", centro.nombre))
+        abrirEnlace(context, "https://wa.me/$num?text=$msg")
+    }
+
+    fun abrirReporteWebSevillaLabs(
+        context: Context,
+        centro: CentroSalud,
+        motivo: String,
+        detalle: String
+    ) {
+        val url = "https://sevillalabs.qd.je/?reportar=1" +
+            "&centro=${Uri.encode(centro.nombre)}" +
+            "&id=${Uri.encode(centro.id)}" +
+            "&motivo=${Uri.encode(motivo)}" +
+            "&detalle=${Uri.encode(detalle)}#reportar"
+        abrirEnlace(context, url)
+    }
+
+    fun compartirNotaMedicaRapida(
+        context: Context,
+        sintoma: String,
+        duracion: String,
+        intensidad: String,
+        notasExtra: String,
+        fichaIce: FichaMedicaIce,
+        lecturasVitales: List<LecturaVital>,
+        strings: AppStrings = StringsEs
+    ) {
+        val texto = buildString {
+            appendLine("📋 *${strings["doctor_note_share_header"]}*")
+            appendLine("• ${strings["doctor_note_symptom_label"]}: $sintoma")
+            if (duracion.isNotBlank()) appendLine("• ${strings["doctor_note_duration"]}: $duracion")
+            if (intensidad.isNotBlank()) appendLine("• ${strings["doctor_note_intensity"]}: $intensidad")
+            if (notasExtra.isNotBlank()) appendLine("• ${strings["doctor_note_extra"]}: $notasExtra")
+            if (fichaIce.estaCompleta()) {
+                appendLine()
+                appendLine(strings["share_sos_ice_header"])
+                if (fichaIce.nombreCompleto.isNotBlank()) appendLine("• ${strings.fmt("share_patient", fichaIce.nombreCompleto)}")
+                if (fichaIce.tipoSangre.isNotBlank()) appendLine("• ${strings.fmt("share_blood", fichaIce.tipoSangre)}")
+                if (fichaIce.alergias.isNotBlank()) appendLine("• ${strings.fmt("share_allergies", fichaIce.alergias)}")
+                if (fichaIce.padecimientos.isNotBlank()) appendLine("• ${strings.fmt("share_conditions", fichaIce.padecimientos)}")
+            }
+            val recientes = lecturasVitales.sortedByDescending { it.timestampMs }.take(3)
+            if (recientes.isNotEmpty()) {
+                appendLine()
+                appendLine("🩺 *${strings["doctor_note_vitals_header"]}*")
+                recientes.forEach { v ->
+                    val valTxt = when (v.tipo) {
+                        TipoSignoVital.PRESION -> "${v.valorPrincipal.toInt()}/${(v.valorSecundario ?: 80.0).toInt()} mmHg"
+                        TipoSignoVital.GLUCOSA -> "${v.valorPrincipal.toInt()} mg/dL"
+                        TipoSignoVital.TEMPERATURA -> "${v.valorPrincipal} °C"
+                    }
+                    appendLine("• ${strings.tipoSignoVital(v.tipo)}: $valTxt")
+                }
+            }
+        }.trim()
+        compartirTexto(context, texto, strings["doctor_note_title"])
     }
 
     fun comoLlegar(context: Context, centro: CentroSalud) {

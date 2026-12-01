@@ -794,7 +794,34 @@ val BaseStringsEs: LinkedHashMap<String, String> = linkedMapOf(
     "orient_online_btn" to "Buscar orientación en línea (Wi-Fi / Datos)",
     "orient_online_offline" to "Sin Wi-Fi ni datos: usando guías médicas offline.",
     "orient_online_not_found" to "No se encontró información médica adicional en línea para esa búsqueda.",
-    "orient_read_full_article" to "Leer artículo completo en {0}"
+    "orient_read_full_article" to "Leer artículo completo en {0}",
+
+    // v2.2.0 — WhatsApp directo, chips rápidos, historial reciente, nota médica y reporte web
+    "btn_whatsapp" to "WhatsApp",
+    "whatsapp_prefill" to "Hola, encontré a {0} en la app Salud Tapachula y me gustaría pedir información o agendar consulta.",
+    "home_chip_studies" to "Estudios / Rayos X",
+    "home_chip_pharmacies" to "Farmacias",
+    "search_recent_title" to "Búsquedas recientes",
+    "search_recent_clear" to "Limpiar",
+    "orient_btn_doctor_note" to "Nota para el médico",
+    "orient_btn_view_labs" to "Ver solo Laboratorios y Rayos X",
+    "doctor_note_title" to "Nota rápida para consulta",
+    "doctor_note_share_header" to "Resumen de Síntomas — Salud Tapachula",
+    "doctor_note_symptom_label" to "Motivo / Síntoma",
+    "doctor_note_duration" to "¿Desde cuándo?",
+    "doctor_note_intensity" to "Intensidad",
+    "doctor_note_extra" to "Notas / medicamentos tomados",
+    "doctor_note_vitals_header" to "Últimos signos vitales registrados",
+    "doctor_note_send" to "Compartir con médico",
+    "doctor_note_dur_today" to "Hoy",
+    "doctor_note_dur_2d" to "1–2 días",
+    "doctor_note_dur_3d" to "3+ días",
+    "doctor_note_dur_week" to "1 semana+",
+    "doctor_note_int_mild" to "Leve",
+    "doctor_note_int_mod" to "Moderado",
+    "doctor_note_int_high" to "Fuerte",
+    "reportar_web_btn" to "Enviar en sevillalabs.qd.je",
+    "reportar_share_btn" to "Compartir texto"
 )
 
 val StringsEs = AppStrings(

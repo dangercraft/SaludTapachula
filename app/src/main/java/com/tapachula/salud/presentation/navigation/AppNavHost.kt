@@ -16,6 +16,7 @@ import com.tapachula.salud.data.i18n.LanguagePackManager
 import com.tapachula.salud.data.local.UserHealthPrefsManager
 import com.tapachula.salud.data.repository.SaludTapachulaRepository
 import com.tapachula.salud.data.update.AppUpdateManager
+import com.tapachula.salud.domain.model.TipoCentro
 import com.tapachula.salud.presentation.cartilla.CartillaDigitalScreen
 import com.tapachula.salud.presentation.centros.CentrosSaludScreen
 import com.tapachula.salud.presentation.citas.CitasMedicasScreen
@@ -54,7 +55,8 @@ fun navigateToTopLevelTab(navController: NavHostController, route: String) {
         (route == Screen.Centros.route &&
             currentDestinationRoute?.startsWith("centros") == true &&
             (!navController.currentBackStackEntry?.arguments?.getString("q").isNullOrEmpty() ||
-                navController.currentBackStackEntry?.arguments?.getBoolean("openNow") == true))
+                navController.currentBackStackEntry?.arguments?.getBoolean("openNow") == true ||
+                !navController.currentBackStackEntry?.arguments?.getString("tipo").isNullOrEmpty()))
 
     if (!isSameTabWithQueryArgs && navController.popBackStack(route, inclusive = false)) {
         return
@@ -109,9 +111,10 @@ fun AppNavHost(
                         navController.navigate(route) { launchSingleTop = true }
                     }
                 },
-                onBuscarCentros = { query, openNow ->
+                onBuscarCentros = { query, openNow, tipo ->
                     val encoded = Uri.encode(query)
-                    navController.navigate("centros?q=$encoded&openNow=$openNow") {
+                    val tipoStr = tipo?.name ?: ""
+                    navController.navigate("centros?q=$encoded&openNow=$openNow&tipo=$tipoStr") {
                         launchSingleTop = true
                     }
                 },
@@ -124,7 +127,7 @@ fun AppNavHost(
         }
 
         composable(
-            route = "centros?q={q}&openNow={openNow}",
+            route = "centros?q={q}&openNow={openNow}&tipo={tipo}",
             arguments = listOf(
                 navArgument("q") {
                     type = NavType.StringType
@@ -133,16 +136,23 @@ fun AppNavHost(
                 navArgument("openNow") {
                     type = NavType.BoolType
                     defaultValue = false
+                },
+                navArgument("tipo") {
+                    type = NavType.StringType
+                    defaultValue = ""
                 }
             )
         ) { backStackEntry ->
             val q = backStackEntry.arguments?.getString("q").orEmpty()
             val openNow = backStackEntry.arguments?.getBoolean("openNow") ?: false
+            val tipoArg = backStackEntry.arguments?.getString("tipo").orEmpty()
+            val tipoInicial = TipoCentro.values().find { it.name == tipoArg }
             CentrosSaludScreen(
                 repository = repository,
                 userHealthPrefsManager = userHealthPrefsManager,
                 consultaInicial = q,
                 soloAbiertosInicial = openNow,
+                categoriaInicial = tipoInicial,
                 onOpenTriaje = {
                     navController.navigate(Screen.Triaje.route) { launchSingleTop = true }
                 },
@@ -305,6 +315,7 @@ fun AppNavHost(
 
         composable(Screen.Triaje.route) {
             TriajeSintomasScreen(
+                userHealthPrefsManager = userHealthPrefsManager,
                 onOpenCentros = {
                     navigateToTopLevelTab(navController, Screen.Centros.route)
                 },
