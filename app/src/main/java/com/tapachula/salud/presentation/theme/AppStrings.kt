@@ -59,6 +59,9 @@ data class AppStrings(
         TipoCentro.CRUZ_ROJA -> get("tipo_cruz_roja")
         TipoCentro.CENTRO_SALUD -> get("tipo_centro_salud")
         TipoCentro.CLINICA_PRIVADA -> get("tipo_privada")
+        TipoCentro.LABORATORIO -> get("tipo_lab")
+        TipoCentro.DENTAL -> get("tipo_dental")
+        TipoCentro.ESPECIALIDADES -> get("tipo_especialidades")
         TipoCentro.FARMACIA_CLINICA -> get("tipo_farmacia")
         TipoCentro.VETERINARIA -> get("tipo_vet")
     }
@@ -505,6 +508,9 @@ val BaseStringsEs: LinkedHashMap<String, String> = linkedMapOf(
     "tipo_cruz_roja" to "Cruz Roja",
     "tipo_centro_salud" to "Centros Públicos",
     "tipo_privada" to "Clínicas Privadas",
+    "tipo_lab" to "Laboratorios y Estudios",
+    "tipo_dental" to "Clínicas Dentales",
+    "tipo_especialidades" to "Especialistas",
     "tipo_farmacia" to "Farmacias y Consultorios",
     "tipo_vet" to "Salud Animal",
     "horario_24h" to "Abierto 24h",

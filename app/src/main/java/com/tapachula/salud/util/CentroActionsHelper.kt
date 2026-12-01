@@ -260,64 +260,90 @@ object CentroActionsHelper {
         // 10. Piel, alergias, ronchas, comezón, salpullido, dermatología, hongos
         listOf(
             "alergia", "alergico", "roncha", "salpullido", "sarpullido", "comezon", "picazon",
-            "piel", "dermatolog", "hongo", "infeccion piel", "acne", "eczema", "urticaria", "granos",
-            "allergy", "rash", "itch", "hives", "skin", "dermatolog"
-        ) to listOf("consulta medica", "medicina general", "dermocosmetica", "farmacia", "urgencias", "especialidades"),
+            "piel", "dermatolog", "hongo", "infeccion piel", "acne", "lunar", "manchas", "eczema", "urticaria", "granos",
+            "allergy", "rash", "itch", "hives", "skin", "dermatolog", "acne"
+        ) to listOf("dermatologia", "piel", "dermocosmetica", "acne", "consulta medica", "especialidades", "farmacia"),
 
-        // 11. Ojos, conjuntivitis, vista, oftalmología
+        // 11. Ojos, conjuntivitis, vista, oftalmología, cataratas, glaucoma, lentes
         listOf(
             "ojo", "ojos", "conjuntivitis", "lagaña", "lagana", "vista", "oftalmolog", "ardor ojos",
-            "eye", "eyes", "pink eye", "vision"
-        ) to listOf("consulta medica", "especialidades", "urgencias", "farmacia", "hospital"),
+            "catarata", "cataratas", "glaucoma", "retina", "cornea", "lentes", "optica", "miopia",
+            "eye", "eyes", "pink eye", "vision", "ophthalmolog", "cataract", "glasses"
+        ) to listOf("oftalmologia", "ojos", "ocular", "cataratas", "glaucoma", "optica", "visual"),
 
-        // 12. Espalda, rodilla, músculos, articulaciones, torceduras, esguinces
+        // 12. Espalda, rodilla, músculos, articulaciones, torceduras, esguinces, fisioterapia
         listOf(
             "espalda", "lumbar", "cintura", "cuello", "rodilla", "tobillo", "hombro", "muneca", "muñeca",
             "torcedura", "esguince", "luxacion", "muscular", "calambre", "articulacion", "artritis", "reuma",
-            "back pain", "knee", "ankle", "sprain", "muscle", "joint"
-        ) to listOf("traumatologia", "urgencias", "consulta medica", "medicina general", "hospital", "farmacia"),
+            "fisioterapia", "rehabilitacion", "quiropractico", "terapia fisica", "ortoped",
+            "back pain", "knee", "ankle", "sprain", "muscle", "joint", "physiotherapy", "orthoped"
+        ) to listOf("traumatologia", "ortopedia", "fisioterapia", "rehabilitacion", "quiropracticos", "urgencias", "hospital"),
 
         // 13. Orina, riñón, infección urinaria, próstata, urología
         listOf(
             "orina", "orinar", "ardor al orinar", "rinon", "riñon", "urinaria", "cistitis", "vejiga",
             "prostata", "urolog", "piedras", "calculo",
-            "urine", "urinary", "uti", "kidney", "bladder"
-        ) to listOf("consulta medica", "medicina interna", "especialidades", "laboratorio", "urgencias", "hospital"),
+            "urine", "urinary", "uti", "kidney", "bladder", "urolog"
+        ) to listOf("urologia", "prostata", "rinon", "urinarias", "laboratorio", "medicina interna", "hospital"),
 
-        // 14. Salud mental: ansiedad, depresión, estrés, pánico, psicología
+        // 14. Salud mental: ansiedad, depresión, estrés, pánico, psicología, psiquiatría
         listOf(
             "ansiedad", "depresion", "estres", "panico", "tristeza", "nervios", "psicolog", "psiquiatr",
-            "mental", "suicidio", "adiccion", "crisis emocional",
-            "anxiety", "depression", "stress", "panic", "mental", "psycholog"
-        ) to listOf("orientacion", "consulta medica", "medicina familiar", "hospital", "especialidades", "centro de salud"),
+            "mental", "suicidio", "adiccion", "crisis emocional", "tdah", "terapia",
+            "anxiety", "depression", "stress", "panic", "mental", "psycholog", "psychiatr"
+        ) to listOf("psicologia", "psicoterapia", "psiquiatria", "salud mental", "ansiedad", "depresion"),
 
-        // 15. Muelas, dientes, dental, odontología
+        // 15. Muelas, dientes, dental, odontología, ortodoncia, endodoncia
         listOf(
             "muela", "diente", "dientes", "encia", "encias", "dental", "dentista", "odontolog", "caries",
-            "tooth", "toothache", "dental", "dentist", "gums"
-        ) to listOf("consulta medica", "centro de salud", "clinica", "farmacia", "imss", "issste"),
+            "ortodoncia", "brackets", "endodoncia", "limpieza dental", "blanqueamiento",
+            "tooth", "toothache", "dental", "dentist", "gums", "orthodont"
+        ) to listOf("dental", "odontologia", "endodoncia", "ortodoncia", "dentales"),
 
-        // 16. Estudios, rayos X, laboratorio, análisis de sangre, ultrasonido, TAC, resonancia
+        // 16. Estudios, rayos X, laboratorio, análisis de sangre, ultrasonido, TAC, resonancia, Salud Digna, LASE/LACER
         listOf(
             "rayos x", "radiografia", "placa", "ultrasonido", "ecografia", "tomografia", "tac",
             "resonancia", "laboratorio", "analisis", "biometria", "sangre", "prueba", "estudio", "electro",
+            "salud digna", "lase", "lacer", "chopo", "diagnolab", "mastografia", "densitometria", "papanicolaou",
             "x-ray", "xray", "ultrasound", "scan", "lab", "laboratory", "blood test", "mri", "ct"
-        ) to listOf("laboratorio", "imagenologia", "estudios clinicos", "diagnostico", "tac", "resonancia", "ultrasonido"),
+        ) to listOf("laboratorio", "analisis clinicos", "imagenologia", "rayos x", "ultrasonido", "tomografia", "resonancia", "salud digna", "lacer"),
 
-        // 17. Vacunas, inyecciones, cartilla, inmunización
+        // 17. Várices, barices, angiología, flebología, circulación, piernas hinchadas, pie diabético
+        listOf(
+            "varices", "varice", "barices", "barice", "angiolog", "flebolog", "vascular",
+            "circulacion", "piernas hinchadas", "venas", "escleroterapia", "pie diabetico", "trombosis",
+            "varicose", "vascular", "veins", "circulation", "swollen legs"
+        ) to listOf("varices", "angiologia", "vascular", "flebologia", "escleroterapia", "doppler"),
+
+        // 18. Endocrinología, tiroides, hormonas, obesidad, gastroenterología, cardiología, otorrino
+        listOf(
+            "tiroides", "endocrinolog", "hormona", "hormonal", "metabolismo", "obesidad", "crecimiento",
+            "thyroid", "endocrinolog", "hormone"
+        ) to listOf("endocrinologia", "tiroides", "diabetes", "hormonales", "metabolismo"),
+        listOf(
+            "cardiolog", "ecocardiograma", "holter", "arritmia", "soplo", "cardiologist"
+        ) to listOf("cardiologia", "corazon", "electrocardiograma", "hipertension"),
+        listOf(
+            "gastroenterolog", "endoscopia", "colonoscopia", "ulcera", "gastroenterologist"
+        ) to listOf("gastroenterologia", "endoscopia", "gastritis", "colitis"),
+        listOf(
+            "otorrino", "otorrinolaringolog", "vertigo", "ronquido", "auditiv", "ent"
+        ) to listOf("otorrinolaringologia", "oido", "nariz", "garganta", "sinusitis"),
+
+        // 19. Vacunas, inyecciones, cartilla, inmunización
         listOf(
             "vacuna", "vacunacion", "inyeccion", "inyecciones", "inmunizacion", "cartilla", "tetanos", "bcg", "vph",
             "vaccine", "vaccination", "shot", "injection", "immunization"
         ) to listOf("vacunacion", "vacunas", "inyecciones", "centro de salud", "farmacia", "jurisdiccion"),
 
-        // 18. Farmacia, medicamentos, recetas, genéricos, antibióticos
+        // 20. Farmacia, medicamentos, recetas, genéricos, antibióticos
         listOf(
             "farmacia", "medicamento", "medicina", "pastilla", "receta", "generico", "antibiotico",
             "jarabe", "pomada", "botiquin", "insumo", "domicilio",
             "pharmacy", "drugstore", "medicine", "prescription", "pills", "antibiotic"
         ) to listOf("farmacia", "medicamentos", "recetas", "genericos", "superfarmacia"),
 
-        // 19. Mascotas, veterinaria, rabia, esterilización
+        // 21. Mascotas, veterinaria, rabia, esterilización
         listOf(
             "esterilizacion", "rabia", "antirrabica", "perro", "gato", "mascota", "animal", "veterinari",
             "cachorro", "desparasit", "pet", "dog", "cat", "vet", "rabies"

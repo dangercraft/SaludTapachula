@@ -809,6 +809,785 @@ class SaludTapachulaRepository {
                 longitud = -92.261800,
                 esUrgencias24h = false,
                 enlaceCitasWeb = null
+            ),
+
+            // =========================================================
+            // 7. LABORATORIOS CLÍNICOS, RAYOS X E IMAGENOLOGÍA
+            // =========================================================
+            CentroSalud(
+                id = "lab_salud_digna_tapachula",
+                nombre = "Salud Digna Tapachula",
+                tipo = TipoCentro.LABORATORIO,
+                direccion = "2ª Calle Oriente esq. 7ª Avenida Sur, Col. Centro, C.P. 30700",
+                localidad = "Estudios y Diagnóstico · Tapachula Centro",
+                telefono = "9626881266",
+                telefonoAlternativo = "9616003852",
+                horario = "Lunes a Viernes 07:00 - 19:00 | Sábado 07:00 - 17:00 | Domingo 07:00 - 14:00 hrs",
+                servicios = listOf(
+                    "Laboratorio Clínico y Análisis de Sangre",
+                    "Ultrasonido, Rayos X y Mastografía",
+                    "Electrocardiograma, Papanicolaou y Densitometría",
+                    "Óptica y Lentes"
+                ),
+                latitud = 14.904100,
+                longitud = -92.259800,
+                esUrgencias24h = false,
+                enlaceCitasWeb = "https://www.salud-digna.org/"
+            ),
+            CentroSalud(
+                id = "lab_lacer_tapachula",
+                nombre = "Laboratorios LACER (LASE) Tapachula",
+                tipo = TipoCentro.LABORATORIO,
+                direccion = "2ª Calle Oriente #27, Col. Centro / Los Naranjos, C.P. 30700",
+                localidad = "Laboratorio 24h · Tapachula Centro",
+                telefono = "9626250357",
+                horario = "Servicio de Laboratorio las 24 Horas / 365 Días",
+                servicios = listOf(
+                    "Análisis Clínicos Especializados 24 Horas",
+                    "Biometría Hemática, Química Sanguínea y Dengue",
+                    "Pruebas Hormonales, Microbiología y Referencia"
+                ),
+                latitud = 14.904550,
+                longitud = -92.261100,
+                esUrgencias24h = true,
+                enlaceCitasWeb = "https://laboratorioslacer.mx/"
+            ),
+            CentroSalud(
+                id = "lab_diagnolab_par_vial",
+                nombre = "Grupo Diagnolab — Sucursal Par Vial",
+                tipo = TipoCentro.LABORATORIO,
+                direccion = "7ª Avenida Sur #21 (entre 4ª y 6ª Oriente), Col. Centro, C.P. 30700",
+                localidad = "Imagenología y Lab · Tapachula Centro",
+                telefono = "9626287053",
+                horario = "Lunes a Viernes 07:00 - 19:00 | Sábado 07:00 - 15:00 hrs",
+                servicios = listOf(
+                    "Tomografía Simple y Contrastada",
+                    "Rayos X Digital, Ultrasonido y Mastografía",
+                    "Densitometría Ósea y Laboratorio Clínico"
+                ),
+                latitud = 14.902900,
+                longitud = -92.259600,
+                esUrgencias24h = false,
+                enlaceCitasWeb = "https://diagnolab.org/"
+            ),
+            CentroSalud(
+                id = "lab_diagnolab_akishino",
+                nombre = "Grupo Diagnolab — Sucursal Akishino",
+                tipo = TipoCentro.LABORATORIO,
+                direccion = "Serviplaza Akishino, Blvd. Príncipe Akishino esq. Maya Sol #210, Fracc. Rinconada del Carmen",
+                localidad = "Imagenología y Lab · Zona Sur-Oriente",
+                telefono = "9626284556",
+                horario = "Lunes a Viernes 07:00 - 19:00 | Sábado 07:00 - 15:00 hrs",
+                servicios = listOf(
+                    "Laboratorio Clínico y Análisis de Sangre",
+                    "Ultrasonido, Rayos X y Estudios de Diagnóstico",
+                    "Estudios Especializados y Check-up"
+                ),
+                latitud = 14.893600,
+                longitud = -92.248400,
+                esUrgencias24h = false,
+                enlaceCitasWeb = "https://diagnolab.org/"
+            ),
+            CentroSalud(
+                id = "lab_rayos_x_hv",
+                nombre = "Centro de Rayos X HV Tapachula",
+                tipo = TipoCentro.LABORATORIO,
+                direccion = "15ª Calle Oriente #1 (esq. Central Norte), Col. Centro, C.P. 30700",
+                localidad = "Imagenología · Zona Centro-Norte",
+                telefono = "9626266120",
+                telefonoAlternativo = "9621391382",
+                horario = "Lunes a Viernes 08:00 - 19:00 | Sábado 08:00 - 14:00 hrs",
+                servicios = listOf(
+                    "Rayos X Digital y Placas Radiográficas",
+                    "Ultrasonido, Doppler y Mastografía",
+                    "Tomografía Computarizada"
+                ),
+                latitud = 14.913400,
+                longitud = -92.263400,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "lab_clidi_imagen",
+                nombre = "Diagnoimágenes CLIDI Tapachula",
+                tipo = TipoCentro.LABORATORIO,
+                direccion = "7ª Avenida Norte #17, Col. Centro / Los Naranjos, C.P. 30830",
+                localidad = "Resonancia y TAC · Tapachula Centro",
+                telefono = "9626267669",
+                horario = "Lunes a Sábado (confirmar cita para resonancia/TAC)",
+                servicios = listOf(
+                    "Resonancia Magnética y Tomografía (TAC)",
+                    "Ultrasonido y Estudios de Imagenología",
+                    "Diagnóstico Radiológico Especializado"
+                ),
+                latitud = 14.907800,
+                longitud = -92.259700,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "lab_preciado",
+                nombre = "Laboratorios Clínicos Preciado",
+                tipo = TipoCentro.LABORATORIO,
+                direccion = "2ª Avenida Norte #87 (entre 13ª y 15ª Poniente), Col. Centro, C.P. 30700",
+                localidad = "Análisis Clínicos · Tapachula Centro",
+                telefono = "9626267258",
+                telefonoAlternativo = "9621183966",
+                horario = "Lunes a Viernes 07:00 - 18:00 | Sábado 07:00 - 14:00 hrs",
+                servicios = listOf(
+                    "Análisis Clínicos y Química Sanguínea",
+                    "Pruebas de Dengue, Glucosa y Examen de Orina",
+                    "Estudios Prenatales y Perfiles Bioquímicos"
+                ),
+                latitud = 14.912900,
+                longitud = -92.264700,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "lab_diagnocenter",
+                nombre = "Laboratorio Diagnocenter Tapachula",
+                tipo = TipoCentro.LABORATORIO,
+                direccion = "6ª Avenida Sur #16 (entre Central y 2ª Poniente), Col. Centro, C.P. 30700",
+                localidad = "Análisis Clínicos · Tapachula Centro",
+                telefono = "9621432378",
+                horario = "Lunes a Sábado 07:00 - 15:00 hrs",
+                servicios = listOf(
+                    "Laboratorio de Análisis Clínicos",
+                    "Estudios de Sangre, Orina y Pruebas Rápidas",
+                    "Diagnóstico Clínico General"
+                ),
+                latitud = 14.904700,
+                longitud = -92.266500,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "lab_zwali",
+                nombre = "Laboratorio de Análisis Clínicos Zwali",
+                tipo = TipoCentro.LABORATORIO,
+                direccion = "3ª Calle Oriente #60, Col. Centro, C.P. 30700",
+                localidad = "Análisis Clínicos · Tapachula Centro",
+                telefono = "9626260380",
+                horario = "Lunes a Sábado 07:00 - 15:00 hrs",
+                servicios = listOf(
+                    "Análisis Clínicos de Rutina y Especiales",
+                    "Biometría Hemática y Pruebas de Laboratorio",
+                    "Control de Glucosa, Lípidos y Tiroides"
+                ),
+                latitud = 14.906900,
+                longitud = -92.259100,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+
+            // =========================================================
+            // 8. CLÍNICAS DENTALES Y ODONTOLOGÍA
+            // =========================================================
+            CentroSalud(
+                id = "dental_serrano",
+                nombre = "Clínica Dental Serrano",
+                tipo = TipoCentro.DENTAL,
+                direccion = "2ª Avenida Norte #68 (esq. 11ª Poniente), Col. Centro, C.P. 30700",
+                localidad = "Odontología · Tapachula Centro",
+                telefono = "9622026656",
+                horario = "Lunes a Viernes 09:00 - 19:00 | Sábado 09:00 - 14:00 hrs",
+                servicios = listOf(
+                    "Odontología General y Urgencias Dentales",
+                    "Ortodoncia (Brackets), Limpiezas y Resinas",
+                    "Carillas y Rehabilitación Dental"
+                ),
+                latitud = 14.911400,
+                longitud = -92.264600,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "dental_angeles_laureles",
+                nombre = "Clínica Ángeles Odontología Integral",
+                tipo = TipoCentro.DENTAL,
+                direccion = "Prolongación Av. Palmas #13, Fracc. Los Laureles, C.P. 30780",
+                localidad = "Odontología · Fracc. Los Laureles",
+                telefono = "9626251531",
+                telefonoAlternativo = "9627079548",
+                horario = "Lunes a Sábado 09:00 - 19:00 hrs (previa cita)",
+                servicios = listOf(
+                    "Odontología Integral y Preventiva",
+                    "Odontopediatría (Dentista Infantil)",
+                    "Endodoncia, Ortodoncia y Cirugía Bucal"
+                ),
+                latitud = 14.896800,
+                longitud = -92.253100,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "dental_especialidades_5sur",
+                nombre = "Clínica de Especialidades Dentales Tapachula",
+                tipo = TipoCentro.DENTAL,
+                direccion = "5ª Avenida Sur #1, Col. Centro, C.P. 30700",
+                localidad = "Endodoncia y Dental · Tapachula Centro",
+                telefono = "9621180165",
+                telefonoAlternativo = "9626923130",
+                horario = "Lunes a Sábado 09:00 - 18:00 hrs",
+                servicios = listOf(
+                    "Especialistas en Endodoncia y Dolor de Muela",
+                    "Odontología Restauradora y Extracciones",
+                    "Atención Dental Especializada"
+                ),
+                latitud = 14.905200,
+                longitud = -92.260700,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "dental_duran",
+                nombre = "Durán Dental Clinic Tapachula",
+                tipo = TipoCentro.DENTAL,
+                direccion = "Zona Centro, C.P. 30700, Tapachula, Chiapas (previa cita)",
+                localidad = "Dental y Ortodoncia · Tapachula",
+                telefono = "9621351957",
+                horario = "Lunes a Sábado (atención por cita y WhatsApp)",
+                servicios = listOf(
+                    "Endodoncia, Ortodoncia y Blanqueamiento",
+                    "Limpieza Dental Profunda y Caries",
+                    "Odontología Estética y General"
+                ),
+                latitud = 14.906100,
+                longitud = -92.263200,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "dental_amident",
+                nombre = "Amident Clínica Dental",
+                tipo = TipoCentro.DENTAL,
+                direccion = "Col. Centro, Tapachula de Córdova y Ordóñez, Chiapas",
+                localidad = "Odontología · Tapachula Centro",
+                telefono = "9622472123",
+                horario = "Lunes a Sábado 09:00 - 18:00 hrs",
+                servicios = listOf(
+                    "Higiene Dental Profesional y Profilaxis",
+                    "Odontología General y Preventiva",
+                    "Resinas, Extracciones y Revisión Bucal"
+                ),
+                latitud = 14.905900,
+                longitud = -92.262400,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+
+            // =========================================================
+            // 9. ESPECIALISTAS: DERMATOLOGÍA, VÁRICES, OFTALMOLOGÍA Y MÁS
+            // =========================================================
+            // --- Dermatología ---
+            CentroSalud(
+                id = "esp_derm_valenzuela",
+                nombre = "Dra. Xóchitl Valenzuela Barba — Dermatología y Láser",
+                tipo = TipoCentro.ESPECIALIDADES,
+                direccion = "Av. Las Palmas #2, Col. El Silencio I / Los Laureles, C.P. 30780",
+                localidad = "Dermatología · Los Laureles",
+                telefono = "9621376030",
+                horario = "Lunes a Viernes 09:00 - 19:00 | Sábado 09:00 - 14:00 hrs (cita)",
+                servicios = listOf(
+                    "Dermatología Clínica y Dermatopatología",
+                    "Tratamiento de Acné, Manchas, Alergias y Hongos",
+                    "Mapeo de Lunares y Dermatología Láser"
+                ),
+                latitud = 14.896200,
+                longitud = -92.253900,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "esp_derm_zuniga",
+                nombre = "Dr. Francisco G. Zúñiga — Consultorio Dermatológico",
+                tipo = TipoCentro.ESPECIALIDADES,
+                direccion = "Zona Centro / Col. Los Naranjos, C.P. 30700, Tapachula",
+                localidad = "Dermatología · Tapachula Centro",
+                telefono = "9626264401",
+                horario = "Lunes a Viernes 09:00 - 18:00 hrs (confirmar cita)",
+                servicios = listOf(
+                    "Dermatología Clínica y Enfermedades de la Piel",
+                    "Alergias Cutáneas, Dermatitis, Urticaria y Acné",
+                    "Valoración de Piel, Cabello y Uñas"
+                ),
+                latitud = 14.908200,
+                longitud = -92.261500,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "esp_nucleo_medico_torres",
+                nombre = "Núcleo Médico Torres (Dermatología y Especialidades)",
+                tipo = TipoCentro.ESPECIALIDADES,
+                direccion = "6ª Calle Oriente #17 (entre 3ª y 5ª Sur), Col. Centro, C.P. 30700",
+                localidad = "Torre de Especialistas · Tapachula Centro",
+                telefono = "9627071305",
+                horario = "Lunes a Sábado 09:00 - 19:00 hrs",
+                servicios = listOf(
+                    "Dermatología Clínica, Quirúrgica y Estética",
+                    "Consultorios Médicos de Especialidades",
+                    "Atención Ambulatoria Especializada"
+                ),
+                latitud = 14.902400,
+                longitud = -92.261600,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+
+            // --- Angiología y Clínicas de Várices ---
+            CentroSalud(
+                id = "esp_angio_durand",
+                nombre = "Dr. Eudyenis Durand Paz — Angiólogo y Clínica de Várices",
+                tipo = TipoCentro.ESPECIALIDADES,
+                direccion = "15ª Calle Poniente #102 (esq. 2ª Av. Norte), Col. Villa Las Flores, C.P. 30700",
+                localidad = "Angiología y Várices · Zona Centro-Norte",
+                telefono = "9623530551",
+                horario = "Lunes a Sábado 09:00 - 19:00 hrs (previa cita)",
+                servicios = listOf(
+                    "Angiología, Cirugía Vascular y Flebología",
+                    "Tratamiento de Várices e Insuficiencia Venosa",
+                    "Ultrasonido Doppler Vascular y Pie Diabético"
+                ),
+                latitud = 14.913600,
+                longitud = -92.264900,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "esp_angio_antunez",
+                nombre = "Dr. Flavio Antúnez Gil — Angiología y Várices",
+                tipo = TipoCentro.ESPECIALIDADES,
+                direccion = "9ª Calle Oriente #21-D (entre 3ª y 5ª Norte), Col. Centro, C.P. 30830",
+                localidad = "Angiología y Várices · Tapachula Centro",
+                telefono = "9621695710",
+                horario = "Lunes a Viernes 09:00 - 19:00 | Sábado 09:00 - 14:00 hrs",
+                servicios = listOf(
+                    "Tratamiento de Várices (Láser y Escleroterapia)",
+                    "Angiología y Cirugía Vascular Periférica",
+                    "Valoración de Circulación y Úlceras Varicosas"
+                ),
+                latitud = 14.910200,
+                longitud = -92.261200,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+
+            // --- Oftalmología y Clínicas de Ojos ---
+            CentroSalud(
+                id = "esp_oftalmo_imoch",
+                nombre = "Instituto de Microcirugía Ocular de Chiapas (IMOCH / CIDAO)",
+                tipo = TipoCentro.ESPECIALIDADES,
+                direccion = "Av. Central Sur #59, Col. Centro, C.P. 30700",
+                localidad = "Oftalmología · Tapachula Centro",
+                telefono = "9621359105",
+                horario = "Lunes a Viernes 09:00 - 19:00 | Sábado 09:00 - 14:00 hrs",
+                servicios = listOf(
+                    "Oftalmología Avanzada y Cirugía Láser Ocular",
+                    "Cirugía de Cataratas, Córnea y Retina",
+                    "Diagnóstico Visual y Urgencias Oftalmológicas"
+                ),
+                latitud = 14.902200,
+                longitud = -92.263600,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "esp_oftalmo_ochoa",
+                nombre = "Consultorio Oftalmológico Ochoa (Dr. Sajjad Ochoa)",
+                tipo = TipoCentro.ESPECIALIDADES,
+                direccion = "Av. Central Sur #21-E (entre 2ª y 4ª Poniente), Col. Centro, C.P. 30700",
+                localidad = "Oftalmología · Tapachula Centro",
+                telefono = "9622420235",
+                horario = "Lunes a Sábado 09:00 - 18:00 hrs (previa cita)",
+                servicios = listOf(
+                    "Consulta Oftalmológica y Revisión de la Vista",
+                    "Tratamiento de Conjuntivitis, Ojo Seco y Cataratas",
+                    "Control de Retinopatía Diabética"
+                ),
+                latitud = 14.904100,
+                longitud = -92.263600,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "esp_oftalmo_algarin",
+                nombre = "Dra. Teresa de Jesús Algarín — Clínica de Ojos",
+                tipo = TipoCentro.ESPECIALIDADES,
+                direccion = "5ª Avenida Norte #17, Col. Centro / Los Naranjos, C.P. 30700",
+                localidad = "Oftalmología · Tapachula Centro",
+                telefono = "9626264541",
+                horario = "Lunes a Viernes 09:00 - 18:00 hrs",
+                servicios = listOf(
+                    "Oftalmología General y Clínica de Ojos",
+                    "Graduación Médica y Diagnóstico Ocular",
+                    "Tratamiento de Infecciones e Irritación Ocular"
+                ),
+                latitud = 14.907600,
+                longitud = -92.260800,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "esp_oftalmo_miranda",
+                nombre = "Dra. Anneé Miranda — Oftalmología y Glaucoma",
+                tipo = TipoCentro.ESPECIALIDADES,
+                direccion = "Callejón Belisario Domínguez #3-B, Col. Laureles II, C.P. 30780",
+                localidad = "Oftalmología · Los Laureles",
+                telefono = "9621673924",
+                horario = "Lunes a Sábado (previa cita)",
+                servicios = listOf(
+                    "Especialista en Glaucoma y Uveítis",
+                    "Cirugía Oftalmológica y Salud Visual",
+                    "Valoración de Presión Intraocular"
+                ),
+                latitud = 14.895900,
+                longitud = -92.252800,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+
+            // --- Cardiología ---
+            CentroSalud(
+                id = "esp_cardio_vazquez",
+                nombre = "Centro Cardiológico de Tapachula (Dr. Jorge Vázquez)",
+                tipo = TipoCentro.ESPECIALIDADES,
+                direccion = "Av. Central Sur #74-A, Col. Centro, C.P. 30700",
+                localidad = "Cardiología · Tapachula Centro",
+                telefono = "9626250760",
+                horario = "Lunes a Viernes 09:00 - 19:00 | Sábado 09:00 - 14:00 hrs",
+                servicios = listOf(
+                    "Cardiología Clínica y Valoración del Corazón",
+                    "Electrocardiograma, Ecocardiograma y Holter",
+                    "Control de Hipertensión y Arritmias"
+                ),
+                latitud = 14.901300,
+                longitud = -92.263600,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "esp_cardio_huembes",
+                nombre = "Dr. Juan Antonio Huembes — Cardiología (SEMETAP)",
+                tipo = TipoCentro.ESPECIALIDADES,
+                direccion = "5ª Calle Oriente #32 (entre 3ª y 5ª Norte), Col. Centro, C.P. 30700",
+                localidad = "Cardiología · Tapachula Centro",
+                telefono = "9621182318",
+                horario = "Lunes a Sábado (previa cita)",
+                servicios = listOf(
+                    "Cardiología y Riesgo Cardiovascular",
+                    "Estudios del Corazón y Control de Presión Arterial",
+                    "Valoración Preoperatoria"
+                ),
+                latitud = 14.908200,
+                longitud = -92.261400,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+
+            // --- Traumatología y Ortopedia ---
+            CentroSalud(
+                id = "esp_trauma_sandoval",
+                nombre = "Dr. Ernesto Sandoval — Traumatología y Ortopedia",
+                tipo = TipoCentro.ESPECIALIDADES,
+                direccion = "7ª Avenida Sur #21, Col. Centro, C.P. 30700",
+                localidad = "Traumatología · Tapachula Centro",
+                telefono = "9626259552",
+                telefonoAlternativo = "9622698648",
+                horario = "Lunes a Sábado 09:00 - 19:00 hrs",
+                servicios = listOf(
+                    "Traumatología y Ortopedia Adultos y Pediátrica",
+                    "Fracturas, Esguinces, Rodilla y Columna",
+                    "Lesiones Deportivas y Yeso/Inmovilización"
+                ),
+                latitud = 14.903100,
+                longitud = -92.259700,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "esp_trauma_ramos",
+                nombre = "Dr. Cristóbal Ramos — Ortopedia y Traumatología",
+                tipo = TipoCentro.ESPECIALIDADES,
+                direccion = "Clínica San Rafael, 3ª Oriente #54 Int. 5 (entre 7ª y 9ª Norte), Col. Centro",
+                localidad = "Traumatología · Tapachula Centro",
+                telefono = "9627079776",
+                horario = "Lunes a Sábado 09:00 - 19:00 hrs",
+                servicios = listOf(
+                    "Ortopedia, Traumatología y Cirugía Articular",
+                    "Dolor de Espalda, Rodilla, Hombro y Fracturas",
+                    "Valoración de Lesiones Musculoesqueléticas"
+                ),
+                latitud = 14.907100,
+                longitud = -92.258900,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "esp_trauma_barrios",
+                nombre = "Dr. Miguel Ángel Barrios — Traumatología (Clínica Santa Fe)",
+                tipo = TipoCentro.ESPECIALIDADES,
+                direccion = "Clínica Santa Fe, Av. Las Palmas #3, Fracc. Los Laureles, C.P. 30780",
+                localidad = "Traumatología · Los Laureles",
+                telefono = "9625885100",
+                telefonoAlternativo = "9626956371",
+                horario = "Lunes a Sábado (previa cita)",
+                servicios = listOf(
+                    "Traumatología y Ortopedia Especializada",
+                    "Artroscopía, Prótesis y Rehabilitación Ósea",
+                    "Urgencias Traumatológicas"
+                ),
+                latitud = 14.896400,
+                longitud = -92.253700,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+
+            // --- Otorrinolaringología ---
+            CentroSalud(
+                id = "esp_otorrino_munoz",
+                nombre = "Dr. Pedro Aníbal Muñoz — Otorrinolaringología",
+                tipo = TipoCentro.ESPECIALIDADES,
+                direccion = "Av. Central Sur #59, 1er Piso, Col. Centro, C.P. 30700",
+                localidad = "Otorrinolaringología · Tapachula Centro",
+                telefono = "9626252809",
+                horario = "Lunes a Viernes 09:00 - 19:00 | Sábado 09:00 - 14:00 hrs",
+                servicios = listOf(
+                    "Otorrinolaringología (Oído, Nariz y Garganta)",
+                    "Sinusitis, Amigdalitis, Alergia Nasal y Vértigo",
+                    "Lavado de Oído y Cirugía de Nariz/Oído"
+                ),
+                latitud = 14.902300,
+                longitud = -92.263500,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "esp_otorrino_lima",
+                nombre = "Dr. Teodoro Lima García — Otorrinolaringología",
+                tipo = TipoCentro.ESPECIALIDADES,
+                direccion = "7ª Calle Oriente #11, Col. Centro, C.P. 30700",
+                localidad = "Otorrinolaringología · Tapachula Centro",
+                telefono = "9626259444",
+                horario = "Lunes a Viernes 09:00 - 18:00 hrs",
+                servicios = listOf(
+                    "Especialista en Oído, Nariz y Garganta",
+                    "Infecciones de Oído (Otitis), Ronquido y Sinusitis",
+                    "Valoración Auditiva y Garganta"
+                ),
+                latitud = 14.909200,
+                longitud = -92.262500,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+
+            // --- Ginecología y Pediatría ---
+            CentroSalud(
+                id = "esp_gine_clinica_mujer",
+                nombre = "Clínica de la Mujer (Dr. Gabino López — Ginecología)",
+                tipo = TipoCentro.ESPECIALIDADES,
+                direccion = "6ª Avenida Norte #80, Col. Centro, C.P. 30700",
+                localidad = "Ginecología y Obstetricia · Centro",
+                telefono = "9626256185",
+                telefonoAlternativo = "9622316438",
+                horario = "Lunes a Sábado 09:00 - 19:00 hrs",
+                servicios = listOf(
+                    "Ginecología, Obstetricia y Control Prenatal",
+                    "Ultrasonido de Embarazo y Colposcopía",
+                    "Papanicolaou y Salud Femenina Integral"
+                ),
+                latitud = 14.911600,
+                longitud = -92.266600,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "esp_gine_barragan",
+                nombre = "Centro Especializado para la Mujer (Dra. Beatriz Barragán)",
+                tipo = TipoCentro.ESPECIALIDADES,
+                direccion = "6ª Avenida Sur #96, Col. Centro, C.P. 30700",
+                localidad = "Ginecología · Tapachula Centro",
+                telefono = "9626427697",
+                telefonoAlternativo = "9626427699",
+                horario = "Lunes a Sábado 09:00 - 19:00 hrs",
+                servicios = listOf(
+                    "Cirugía Gineco-Obstétrica y Control de Embarazo",
+                    "Ginecología Preventiva y Planificación Familiar",
+                    "Atención Especializada para la Mujer"
+                ),
+                latitud = 14.900100,
+                longitud = -92.266500,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "esp_hosp_metropolitano_pediatria",
+                nombre = "Hospital Metropolitano del Sur — Pediatría y Especialidades",
+                tipo = TipoCentro.ESPECIALIDADES,
+                direccion = "Av. Central Oriente #67, Col. Centro, C.P. 30700",
+                localidad = "Pediatría y Especialidades · Centro",
+                telefono = "9626266581",
+                telefonoAlternativo = "9626266590",
+                horario = "Consulta Especializada y Atención 24 Horas",
+                servicios = listOf(
+                    "Pediatría, Neonatología y Urgencias Pediátricas",
+                    "Ginecología, Obstetricia y Cirugía",
+                    "Consultorios de Especialidades Médicas"
+                ),
+                latitud = 14.905600,
+                longitud = -92.258700,
+                esUrgencias24h = true,
+                enlaceCitasWeb = null
+            ),
+
+            // --- Urología, Gastroenterología y Endocrinología ---
+            CentroSalud(
+                id = "esp_uro_castillo",
+                nombre = "Dr. Franklin Castillo — Urología",
+                tipo = TipoCentro.ESPECIALIDADES,
+                direccion = "2ª Avenida Norte esq. 15ª Poniente #102, Col. Centro, C.P. 30700",
+                localidad = "Urología · Zona Centro-Norte",
+                telefono = "9626225338",
+                horario = "Lunes a Sábado (previa cita)",
+                servicios = listOf(
+                    "Urología, Próstata y Vías Urinarias",
+                    "Cálculos Renales (Piedras en el Riñón)",
+                    "Infecciones Urinarias y Cirugía Urológica"
+                ),
+                latitud = 14.913500,
+                longitud = -92.264800,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "esp_gastro_canseco",
+                nombre = "Dr. José Antonio Canseco — Gastroenterología y Endoscopia",
+                tipo = TipoCentro.ESPECIALIDADES,
+                direccion = "13ª Avenida Norte #73, Col. Centro, C.P. 30700",
+                localidad = "Gastroenterología · Tapachula",
+                telefono = "9626265970",
+                telefonoAlternativo = "9626254690",
+                horario = "Lunes a Viernes 09:00 - 19:00 | Sábado 09:00 - 14:00 hrs",
+                servicios = listOf(
+                    "Gastroenterología y Endoscopia Digestiva",
+                    "Gastritis, Colitis, Reflujo, Hígado y Vesícula",
+                    "Colonoscopía y Enfermedades del Estómago"
+                ),
+                latitud = 14.912200,
+                longitud = -92.256800,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "esp_endo_campos",
+                nombre = "Unidad Endocrinológica Siglo XXI (Dr. Efrén Campos)",
+                tipo = TipoCentro.ESPECIALIDADES,
+                direccion = "5ª Avenida Norte #40 (entre 7ª y 9ª Oriente), Col. Centro, C.P. 30830",
+                localidad = "Endocrinología · Tapachula Centro",
+                telefono = "9622167757",
+                horario = "Lunes a Sábado (previa cita)",
+                servicios = listOf(
+                    "Endocrinología, Tiroides y Metabolismo",
+                    "Control Especializado de Diabetes y Obesidad",
+                    "Trastornos Hormonales"
+                ),
+                latitud = 14.909600,
+                longitud = -92.260800,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "esp_endo_ped_winkler",
+                nombre = "Dr. Mauricio Pérez Winkler — Endocrinología Pediátrica",
+                tipo = TipoCentro.ESPECIALIDADES,
+                direccion = "9ª Avenida Norte #80 (entre 15ª y 17ª Oriente), Col. Centro, C.P. 30830",
+                localidad = "Endocrinología Pediátrica · Centro-Norte",
+                telefono = "9621365614",
+                horario = "Lunes a Sábado (previa cita)",
+                servicios = listOf(
+                    "Endocrinología Pediátrica y Crecimiento Infantil",
+                    "Diabetes Infantil, Tiroides y Pubertad",
+                    "Atención Especializada para Niños y Adolescentes"
+                ),
+                latitud = 14.913800,
+                longitud = -92.258700,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+
+            // --- Fisioterapia, Rehabilitación, Psicología y Psiquiatría ---
+            CentroSalud(
+                id = "esp_fisio_cris",
+                nombre = "CRIS — Centro de Rehabilitación Integral del Soconusco",
+                tipo = TipoCentro.ESPECIALIDADES,
+                direccion = "3ª Avenida Sur Prolongación #57 (entre 5ª Sur y 28ª Oriente), Tapachula",
+                localidad = "Rehabilitación Física · Zona Sur",
+                telefono = "9621684740",
+                horario = "Lunes a Viernes 08:00 - 19:00 | Sábado 08:00 - 14:00 hrs",
+                servicios = listOf(
+                    "Medicina Física, Fisioterapia y Rehabilitación",
+                    "Terapia Postoperatoria, Columna y Lesiones",
+                    "Electromiografía y Neuroconducción"
+                ),
+                latitud = 14.892400,
+                longitud = -92.261500,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "esp_fisio_crebita",
+                nombre = "Fisioterapia & Quiropráctico CREBITA",
+                tipo = TipoCentro.ESPECIALIDADES,
+                direccion = "4ª Avenida Sur #57, Col. Centro, C.P. 30700",
+                localidad = "Fisioterapia y Quiropráctica · Centro",
+                telefono = "9626969398",
+                horario = "Lunes a Sábado 09:00 - 19:00 hrs",
+                servicios = listOf(
+                    "Fisioterapia Ortopédica, Deportiva y Neurológica",
+                    "Ajustes Quiroprácticos y Dolor de Espalda",
+                    "Rehabilitación Respiratoria y Geriátrica"
+                ),
+                latitud = 14.902500,
+                longitud = -92.265400,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "esp_psico_palomeque",
+                nombre = "Dra. Sonia Palomeque — Psicología Clínica",
+                tipo = TipoCentro.ESPECIALIDADES,
+                direccion = "Zona Antiguo Aeropuerto, Tapachula, Chiapas (previa cita)",
+                localidad = "Salud Mental · Antiguo Aeropuerto",
+                telefono = "9621860665",
+                horario = "Lunes a Sábado (previa cita y WhatsApp)",
+                servicios = listOf(
+                    "Psicoterapia Clínica Individual y Grupal",
+                    "Atención de Ansiedad, Depresión y Estrés",
+                    "Psicología de la Salud"
+                ),
+                latitud = 14.887400,
+                longitud = -92.287800,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
+            ),
+            CentroSalud(
+                id = "esp_psiquia_sanchez",
+                nombre = "Dra. Ana Dilma Sánchez — Psiquiatría y Paidopsiquiatría",
+                tipo = TipoCentro.ESPECIALIDADES,
+                direccion = "Sanatorio de Jesús, entre 22ª y 24ª Oriente, Planta Alta Cons. 5, Tapachula",
+                localidad = "Psiquiatría · Zona Sur-Oriente",
+                telefono = "9621527588",
+                horario = "Lunes a Sábado (previa cita)",
+                servicios = listOf(
+                    "Psiquiatría Adultos, Adolescentes e Infantil",
+                    "Diagnóstico de Ansiedad, Depresión, TDAH e Insomnio",
+                    "Tratamiento Médico Especializado en Salud Mental"
+                ),
+                latitud = 14.894200,
+                longitud = -92.257200,
+                esUrgencias24h = false,
+                enlaceCitasWeb = null
             )
         )
     }

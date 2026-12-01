@@ -345,6 +345,26 @@ object OrientadorSintomasEngine {
             triggers = listOf(
                 "convulsion", "epilepsia", "ataque", "temblor brusco", "seizure", "epilepsy"
             )
+        ),
+        GuiaSintomaOrientacion(
+            id = "varices_circulacion",
+            emoji = "🦵",
+            urgencia = UrgenciaSintoma.VERDE,
+            titulo = "Várices, piernas hinchadas o pesadez circulatoria",
+            quePuedeSer = "Insuficiencia venosa crónica (várices), retención de líquidos por calor o estar mucho tiempo de pie, o trombosis venosa si es súbita en una sola pierna.",
+            queHacerAntes = listOf(
+                "Eleva las piernas por encima del nivel del corazón durante 15 a 20 minutos para reducir la hinchazón.",
+                "Evita permanecer sentado o de pie inmóvil por horas; realiza caminatas suaves y movimientos de tobillos.",
+                "Agenda valoración con un Angiólogo / Cirujano Vascular en Tapachula (pueden indicar ultrasonido Doppler venoso o calcetas de compresión)."
+            ),
+            queEvitar = "NO apliques agua muy caliente ni masajes bruscos sobre venas inflamadas o endurecidas, y NO uses ropa muy ajustada en cintura o piernas.",
+            senalesAlarma = "Hinchazón repentina en UNA sola pierna con enrojecimiento, calor y dolor fuerte, o falta de aire súbita (posible trombosis): acude de INMEDIATO a Urgencias.",
+            llamar911Recomendado = false,
+            triggers = listOf(
+                "varices", "varice", "barices", "barice", "venas", "circulacion", "piernas hinchadas",
+                "pesadez piernas", "angiolog", "flebolog", "trombosis", "pie diabetico",
+                "varicose", "swollen legs", "circulation", "vascular"
+            )
         )
     )
 

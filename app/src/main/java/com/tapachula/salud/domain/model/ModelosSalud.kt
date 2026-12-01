@@ -7,6 +7,9 @@ enum class TipoCentro(val etiqueta: String, val colorHex: Long) {
     CRUZ_ROJA("Cruz Roja", 0xFFD32F2FL),
     CENTRO_SALUD("Centros Públicos", 0xFF0D9488L),
     CLINICA_PRIVADA("Clínicas Privadas", 0xFF5856D6L),
+    LABORATORIO("Laboratorios y Estudios", 0xFF0284C7L),
+    DENTAL("Clínicas Dentales", 0xFF0891B2L),
+    ESPECIALIDADES("Especialistas", 0xFF7C3AEDL),
     FARMACIA_CLINICA("Farmacias y Consultorios", 0xFF2E7D32L),
     VETERINARIA("Salud Animal", 0xFFE67E22L)
 }
