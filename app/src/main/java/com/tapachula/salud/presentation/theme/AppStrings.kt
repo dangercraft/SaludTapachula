@@ -175,6 +175,9 @@ data class AppStrings(
                 g.pasos.forEach { addCatalog(it) }
                 g.noHacer.forEach { addCatalog(it) }
             }
+            com.tapachula.salud.util.OrientadorSintomasEngine.recopilarTextosTraducibles().forEach {
+                addCatalog(it)
+            }
             return map
         }
     }
@@ -768,7 +771,16 @@ val BaseStringsEs: LinkedHashMap<String, String> = linkedMapOf(
     "search_symptom_banner_sub" to "Toca aquí para orientación inmediata según la urgencia",
     "search_live_found_count" to "Centros recomendados ({0})",
     "search_live_see_all" to "Ver los {0} resultados en Centros",
-    "search_live_empty" to "No hubo coincidencia exacta; intenta con el síntoma (ej. fiebre, tos, dolor de cabeza, farmacia)."
+    "search_live_empty" to "No hubo coincidencia exacta; intenta con el síntoma (ej. fiebre, tos, dolor de cabeza, farmacia).",
+
+    // v1.9.0 — Orientador Médico Previo (Qué podría ser + Qué hacer antes de ir a clínica/hospital)
+    "orient_possible_causes" to "¿Qué podría ser? (Orientativo)",
+    "orient_what_to_do" to "Qué hacer ANTES de ir a la clínica u hospital",
+    "orient_avoid" to "Qué evitar / NO hacer",
+    "orient_red_flags" to "Acude de inmediato a Urgencias / 911 si:",
+    "orient_disclaimer" to "Guía informativa rápida; no sustituye diagnóstico ni valoración médica profesional.",
+    "orient_see_more_guides" to "Ver más síntomas (Triaje)",
+    "orient_search_hint" to "Escribe tu síntoma (ej. fiebre, dolor de cabeza, tos, diarrea, alacrán)..."
 )
 
 val StringsEs = AppStrings(

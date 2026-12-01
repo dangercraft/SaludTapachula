@@ -78,7 +78,9 @@ import com.tapachula.salud.data.update.AppUpdateManager
 import com.tapachula.salud.presentation.navigation.Screen
 import com.tapachula.salud.presentation.theme.LocalAppExtraColors
 import com.tapachula.salud.presentation.theme.LocalAppStrings
+import com.tapachula.salud.presentation.triaje.OrientacionSintomaCard
 import com.tapachula.salud.util.CentroActionsHelper
+import com.tapachula.salud.util.OrientadorSintomasEngine
 
 /**
  * Pantalla de Inicio intuitiva y guiada:
@@ -261,8 +263,21 @@ fun InicioScreen(
                 val matchesEnVivo = remember(centros, queryNorm, strings) {
                     centros.filter { CentroActionsHelper.coincidePorSintomaOServicio(it, queryNorm, strings) }
                 }
-                val esSintoma = remember(queryNorm) { CentroActionsHelper.esBusquedaDeSintoma(queryNorm) }
+                val guiasSintoma = remember(queryNorm) {
+                    OrientadorSintomasEngine.buscarGuiasPorTexto(queryNorm)
+                }
 
+                // 1) ORIENTACIÓN MÉDICA INMEDIATA: QUÉ PODRÍA SER + QUÉ HACER ANTES DE IR A LA CLÍNICA
+                if (guiasSintoma.isNotEmpty()) {
+                    OrientacionSintomaCard(
+                        guia = guiasSintoma.first(),
+                        initiallyExpanded = true,
+                        onSecondaryAction = { onNavigateTo(Screen.Triaje.route) },
+                        secondaryActionLabel = strings["orient_see_more_guides"]
+                    )
+                }
+
+                // 2) CENTROS MÉDICOS RECOMENDADOS EN TAPACHULA JUSTO DEBAJO
                 Surface(
                     shape = RoundedCornerShape(18.dp),
                     color = MaterialTheme.colorScheme.surface,
@@ -273,38 +288,6 @@ fun InicioScreen(
                         modifier = Modifier.padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        if (esSintoma) {
-                            Surface(
-                                onClick = { onNavigateTo(Screen.Triaje.route) },
-                                shape = RoundedCornerShape(12.dp),
-                                color = Color(0xFFD97706).copy(alpha = 0.12f),
-                                border = BorderStroke(0.75.dp, Color(0xFFD97706).copy(alpha = 0.35f)),
-                                modifier = Modifier.fillMaxWidth()
-                            ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    modifier = Modifier.padding(10.dp)
-                                ) {
-                                    Icon(Icons.Rounded.MedicalServices, null, tint = Color(0xFFD97706), modifier = Modifier.size(20.dp))
-                                    Spacer(Modifier.width(8.dp))
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(
-                                            text = strings["search_symptom_banner_title"],
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = Color(0xFFD97706)
-                                        )
-                                        Text(
-                                            text = strings["search_symptom_banner_sub"],
-                                            style = MaterialTheme.typography.labelSmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    }
-                                    Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Color(0xFFD97706))
-                                }
-                            }
-                        }
-
                         if (matchesEnVivo.isEmpty()) {
                             Text(
                                 text = strings["search_live_empty"],

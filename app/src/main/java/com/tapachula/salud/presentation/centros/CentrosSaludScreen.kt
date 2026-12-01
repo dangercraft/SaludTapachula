@@ -84,8 +84,10 @@ import com.tapachula.salud.domain.model.CentroSalud
 import com.tapachula.salud.domain.model.TipoCentro
 import com.tapachula.salud.presentation.theme.LocalAppExtraColors
 import com.tapachula.salud.presentation.theme.LocalAppStrings
+import com.tapachula.salud.presentation.triaje.OrientacionSintomaCard
 import com.tapachula.salud.util.CentroActionsHelper
 import com.tapachula.salud.util.EstadoHorario
+import com.tapachula.salud.util.OrientadorSintomasEngine
 import kotlinx.coroutines.delay
 
 @Composable
@@ -223,36 +225,12 @@ fun CentrosSaludScreen(
 
         Spacer(Modifier.height(10.dp))
 
-        if (textoBusqueda.trim().length >= 2 && CentroActionsHelper.esBusquedaDeSintoma(textoBusqueda)) {
-            Surface(
-                onClick = onOpenTriaje,
-                shape = RoundedCornerShape(14.dp),
-                color = Color(0xFFD97706).copy(alpha = 0.12f),
-                border = BorderStroke(0.75.dp, Color(0xFFD97706).copy(alpha = 0.35f)),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 9.dp)
-                ) {
-                    Icon(Icons.Rounded.MedicalServices, null, tint = Color(0xFFD97706), modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(8.dp))
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = strings["search_symptom_banner_title"],
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = Color(0xFFD97706)
-                        )
-                        Text(
-                            text = strings["search_symptom_banner_sub"],
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
-                }
+        val guiaSintoma = remember(textoBusqueda) {
+            if (textoBusqueda.trim().length >= 2) {
+                OrientadorSintomasEngine.buscarGuiasPorTexto(textoBusqueda).firstOrNull()
+            } else {
+                null
             }
-            Spacer(Modifier.height(8.dp))
         }
 
         LazyRow(
@@ -369,6 +347,17 @@ fun CentrosSaludScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     contentPadding = PaddingValues(bottom = 24.dp)
                 ) {
+                    if (guiaSintoma != null) {
+                        item(key = "orientacion_sintoma_${guiaSintoma.id}") {
+                            OrientacionSintomaCard(
+                                guia = guiaSintoma,
+                                initiallyExpanded = true,
+                                onSecondaryAction = onOpenTriaje,
+                                secondaryActionLabel = strings["orient_see_more_guides"]
+                            )
+                        }
+                    }
+
                     if (textoBusqueda.isNotBlank() || categoriaSeleccionada != null || solo24h || soloFavoritos || ordenarPorCercania) {
                         item(key = "header_resultados") {
                             Text(
