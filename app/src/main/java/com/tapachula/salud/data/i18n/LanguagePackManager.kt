@@ -88,7 +88,7 @@ class LanguagePackManager(
                 val schema = obj.optInt("schemaVersion", 0)
                 val code = obj.optString("code", file.nameWithoutExtension)
                 val map = obj.optJSONObject("strings")
-                if (schema >= AppStrings.PACK_SCHEMA_VERSION && map != null && map.length() > 50) {
+                if (schema >= 1 && map != null && map.length() > 50) {
                     code
                 } else {
                     null
@@ -105,7 +105,7 @@ class LanguagePackManager(
             val obj = JSONObject(file.readText(Charsets.UTF_8))
             val schema = obj.optInt("schemaVersion", 0)
             val map = obj.optJSONObject("strings")
-            schema >= AppStrings.PACK_SCHEMA_VERSION && map != null && map.length() > 50
+            schema >= 1 && map != null && map.length() > 50
         }.getOrDefault(false)
     }
 

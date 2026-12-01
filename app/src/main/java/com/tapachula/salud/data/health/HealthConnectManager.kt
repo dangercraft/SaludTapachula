@@ -104,7 +104,7 @@ class HealthConnectManager(context: Context) {
     private val appContext = context.applicationContext
     private val prefs = appContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    private val _availability = MutableStateFlow(checkAvailability())
+    private val _availability = MutableStateFlow(resolveAvailability())
     val availability: StateFlow<HealthConnectAvailability> = _availability.asStateFlow()
 
     private val _grantedPermissions = MutableStateFlow<Set<String>>(emptySet())
@@ -116,16 +116,20 @@ class HealthConnectManager(context: Context) {
     private val _isSyncing = MutableStateFlow(false)
     val isSyncing: StateFlow<Boolean> = _isSyncing.asStateFlow()
 
-    fun checkAvailability(): HealthConnectAvailability {
+    private fun resolveAvailability(): HealthConnectAvailability {
         val status = runCatching {
             HealthConnectClient.getSdkStatus(appContext, PROVIDER_PACKAGE)
         }.getOrDefault(HealthConnectClient.SDK_UNAVAILABLE)
 
-        val mapped = when (status) {
+        return when (status) {
             HealthConnectClient.SDK_AVAILABLE -> HealthConnectAvailability.AVAILABLE
             HealthConnectClient.SDK_UNAVAILABLE_PROVIDER_UPDATE_REQUIRED -> HealthConnectAvailability.UPDATE_REQUIRED
             else -> HealthConnectAvailability.NOT_SUPPORTED
         }
+    }
+
+    fun checkAvailability(): HealthConnectAvailability {
+        val mapped = resolveAvailability()
         _availability.value = mapped
         return mapped
     }
