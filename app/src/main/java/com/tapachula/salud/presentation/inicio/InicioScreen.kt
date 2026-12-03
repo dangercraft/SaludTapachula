@@ -55,6 +55,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -72,11 +73,15 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tapachula.salud.data.alarms.MedicationAlarmManager
 import com.tapachula.salud.data.cartilla.CartillaDigitalManager
+import com.tapachula.salud.data.clima.ClimaSaludManager
 import com.tapachula.salud.data.health.HealthConnectManager
 import com.tapachula.salud.data.local.UserHealthPrefsManager
 import com.tapachula.salud.data.repository.SaludTapachulaRepository
+import com.tapachula.salud.data.sismos.SismosManager
 import com.tapachula.salud.data.update.AppUpdateManager
 import com.tapachula.salud.domain.model.TipoCentro
+import com.tapachula.salud.presentation.components.ClimaSaludCard
+import com.tapachula.salud.presentation.components.UrgenciaCercanaCard
 import com.tapachula.salud.presentation.navigation.Screen
 import com.tapachula.salud.presentation.theme.LocalAppExtraColors
 import com.tapachula.salud.presentation.theme.LocalAppStrings
@@ -100,6 +105,8 @@ fun InicioScreen(
     alarmManager: MedicationAlarmManager,
     healthConnectManager: HealthConnectManager,
     cartillaManager: CartillaDigitalManager,
+    sismosManager: SismosManager,
+    climaSaludManager: ClimaSaludManager,
     onNavigateTo: (String) -> Unit,
     onBuscarCentros: (query: String, openNow: Boolean, tipo: TipoCentro?) -> Unit,
     onVerCentroEnMapa: (String) -> Unit,
@@ -121,6 +128,11 @@ fun InicioScreen(
     val cartillas by cartillaManager.cartillas.collectAsState()
     val hcSnapshot by healthConnectManager.snapshot.collectAsState()
     val historialBusquedas by userHealthPrefsManager.historialBusquedas.collectAsState()
+    val sismosState by sismosManager.uiState.collectAsState()
+
+    LaunchedEffect(Unit) {
+        sismosManager.actualizarSismos(forzar = false)
+    }
 
     val uxPrefs = remember { context.getSharedPreferences("salud_tapachula_ux_prefs", Context.MODE_PRIVATE) }
     var showQuickGuide by remember { mutableStateOf(!uxPrefs.getBoolean("quick_guide_dismissed_v18", false)) }
@@ -463,6 +475,65 @@ fun InicioScreen(
                         onClick = { onNavigateTo(Screen.Citas.route) }
                     )
                 }
+                item {
+                    HomeQuickChip(
+                        label = "🌎 ${strings["sismos_tile_short"]}",
+                        tint = Color(0xFFEA580C),
+                        onClick = { onNavigateTo(Screen.Sismos.route) }
+                    )
+                }
+            }
+        }
+
+        // 1b. CLIMA DE SALUD TAPACHULA + MONITOR DE SISMOS RECIENTES
+        ClimaSaludCard(
+            climaSaludManager = climaSaludManager,
+            onOpenPrevencion = { onNavigateTo(Screen.Prevencion.route) }
+        )
+
+        val ultimoSismo = remember(sismosState.eventos) {
+            sismosState.eventos.firstOrNull { it.distanciaTapachulaKm <= 300.0 }
+                ?: sismosState.eventos.firstOrNull()
+        }
+        Surface(
+            onClick = { onNavigateTo(Screen.Sismos.route) },
+            shape = RoundedCornerShape(16.dp),
+            color = Color(0xFFEA580C).copy(alpha = 0.08f),
+            border = BorderStroke(0.75.dp, Color(0xFFEA580C).copy(alpha = 0.35f)),
+            modifier = Modifier.fillMaxWidth()
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)
+            ) {
+                Text("🌎", style = MaterialTheme.typography.titleLarge)
+                Spacer(Modifier.width(10.dp))
+                Column(modifier = Modifier.weight(1f)) {
+                    Text(
+                        text = strings["sismos_home_banner_title"],
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = Color(0xFFEA580C)
+                    )
+                    Text(
+                        text = if (ultimoSismo != null) {
+                            val mag = String.format(java.util.Locale.US, "%.1f", ultimoSismo.magnitud)
+                            "M $mag · ${ultimoSismo.lugar} (${ultimoSismo.distanciaTapachulaKm.toInt()} km · ${ultimoSismo.fuente})"
+                        } else {
+                            strings["sismos_home_banner_sub"]
+                        },
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Icon(
+                    Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = Color(0xFFEA580C),
+                    modifier = Modifier.size(18.dp)
+                )
             }
         }
 
@@ -539,6 +610,9 @@ fun InicioScreen(
                 }
             }
         }
+
+        // 2b. HOSPITAL 24H Y FARMACIA MÁS CERCANOS EN 1 TOQUE
+        UrgenciaCercanaCard(centros = centros)
 
         // 3. GUÍA RÁPIDA DE BIENVENIDA (DESCARTABLE EN 1 TOQUE)
         if (showQuickGuide) {

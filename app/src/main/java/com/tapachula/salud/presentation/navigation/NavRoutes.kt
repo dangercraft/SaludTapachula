@@ -14,6 +14,8 @@ import androidx.compose.material.icons.rounded.LocalHospital
 import androidx.compose.material.icons.rounded.Map
 import androidx.compose.material.icons.rounded.MedicalServices
 import androidx.compose.material.icons.rounded.QrCode2
+import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.ui.graphics.vector.ImageVector
 
@@ -34,6 +36,8 @@ sealed class Screen(val route: String, val title: String, val icon: ImageVector)
     object CartillaDigital : Screen("cartilla_digital", "Cartilla Digital", Icons.Rounded.Badge)
     object EmergencyIceQr : Screen("ice_qr", "ICE QR", Icons.Rounded.QrCode2)
     object Triaje : Screen("triaje", "Triaje", Icons.Rounded.MedicalServices)
+    object Sismos : Screen("sismos", "Sismos", Icons.Rounded.Warning)
+    object MochilaEmergencia : Screen("mochila_emergencia", "Mochila", Icons.Rounded.Shield)
 }
 
 /** 5 pestañas limpias con etiquetas siempre visibles (estándar Material 3). */

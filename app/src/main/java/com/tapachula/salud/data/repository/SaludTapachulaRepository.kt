@@ -1789,6 +1789,32 @@ class SaludTapachulaRepository {
                     "Ten definido tu plan de emergencia familiar hacia el Hospital General de Tapachula o tu hospital de adscripción."
                 ),
                 cuandoAcudirAUrgencias = "Dolor de cabeza intenso, ver lucecitas o zumbido de oídos, hinchazón súbita de cara o manos, sangrado o salida de líquido vaginal, fiebre o disminución de movimientos del bebé: acude de INMEDIATO a Urgencias del Hospital General de Tapachula (o Ciudad Salud si cuentas con referencia obstétrica)."
+            ),
+            ConsejoSalud(
+                id = "sismos_tapachula",
+                categoria = "Protección Civil",
+                titulo = "Protocolo de Sismo en Tapachula y el Soconusco",
+                descripcion = "Chiapas y la frontera con Guatemala forman una de las zonas de mayor actividad sísmica del país. Tener un plan familiar y mochila de emergencia reduce lesiones y pánico.",
+                recomendaciones = listOf(
+                    "Identifica zonas de menor riesgo en casa y trabajo (muros de carga, lejos de vidrios, anaqueles y cables).",
+                    "Durante el temblor: conserva la calma, agáchate, cúbrete y sujétate; NO corras ni uses elevadores.",
+                    "Al terminar: corta gas y electricidad si hay olor o daño, sal ordenadamente y avisa a tu familia por mensaje (evita saturar llamadas).",
+                    "Ten lista tu Mochila de Emergencia con agua, linterna, medicamentos activos y copias de documentos o Cartilla Digital."
+                ),
+                cuandoAcudirAUrgencias = "Si hay personas lesionadas, atrapadas, fugas de gas, olor a quemado o grietas estructurales graves, evacúa de inmediato y llama al 911 o Protección Civil Tapachula (962 626 1085)."
+            ),
+            ConsejoSalud(
+                id = "lluvias_huracanes_soconusco",
+                categoria = "Clima y Temporada",
+                titulo = "Temporada de Lluvias, Inundaciones y Huracanes",
+                descripcion = "Las lluvias torrenciales en Tapachula elevan el riesgo de encharcamientos, deslaves en zona alta, infecciones gastrointestinales y brotes de dengue.",
+                recomendaciones = listOf(
+                    "Desazolva coladeras, canaletas y patios antes de tormentas; evita tirar basura en calles y ríos.",
+                    "Nunca cruces a pie ni en vehículo corrientes de agua, arroyos crecidos o calles inundadas.",
+                    "Hierve o desinfecta el agua de consumo tras lluvias fuertes y lava bien frutas y verduras.",
+                    "Revisa patios 24 horas después de la lluvia para vaciar agua estancada y prevenir criaderos de mosquito."
+                ),
+                cuandoAcudirAUrgencias = "En caso de inundación en vivienda, riesgo de deslave, choque eléctrico o caída de cables, evacúa a zona alta y llama al 911 o Protección Civil (962 626 1085)."
             )
         )
     }
@@ -1894,6 +1920,38 @@ class SaludTapachulaRepository {
                 noHacer = listOf(
                     "No retires el primer apósito porque rompes el coágulo que empieza a formarse.",
                     "No apliques café, tierra ni alcohol directo en heridas abiertas profundas."
+                )
+            ),
+            GuiaPrimerosAuxilios(
+                id = "pa_serpiente",
+                titulo = "Mordedura de Serpiente (Soconusco)",
+                nivelUrgencia = "Urgencia hospitalaria · Antiveneno",
+                resumen = "En zonas rurales, cafetales o ejidos de Tapachula puede requerir faboterápico antiviperino inmediato.",
+                pasos = listOf(
+                    "Aleja a la persona de la serpiente y mantenla completamente quieta y acostada para frenar la circulación del veneno.",
+                    "Retira anillos, relojes o calzado apretado antes de que la extremidad se inflame.",
+                    "Inmoviliza la extremidad afectada al nivel del corazón o ligeramente debajo y lava suavemente con agua y jabón.",
+                    "Traslada de inmediato al Hospital General de Tapachula; si es seguro desde lejos, recuerda el color/forma de la serpiente sin intentar atraparla."
+                ),
+                noHacer = listOf(
+                    "NUNCA hagas cortes, ni succiones con la boca, ni pongas torniquetes apretados.",
+                    "No apliques hielo directo, electricidad, alcohol ni remedios caseros."
+                )
+            ),
+            GuiaPrimerosAuxilios(
+                id = "pa_intoxicacion_alimentaria",
+                titulo = "Intoxicación Alimentaria / Deshidratación Aguda",
+                nivelUrgencia = "Hidratación oral inmediata",
+                resumen = "Vómito repetido, diarrea súbita o cólicos tras comer alimentos en mal estado o por calor.",
+                pasos = listOf(
+                    "Inicia Vida Suero Oral en cucharaditas o sorbos pequeños cada 3 a 5 minutos (evita beber grandes tragos de golpe).",
+                    "Vigila signos de deshidratación: boca muy seca, llanto sin lágrimas, ojos hundidos o poca orina.",
+                    "Guarda reposo en lugar fresco y ofrece dieta blanda solo cuando cesen los vómitos.",
+                    "Acude a Urgencias si hay fiebre alta, sangre en heces, vómito incoercible o si es niño pequeño o adulto mayor."
+                ),
+                noHacer = listOf(
+                    "No des refrescos, bebidas deportivas azucaradas ni antidiarreicos sin receta.",
+                    "No induzcas el vómito ni tomes antibióticos sin valoración médica."
                 )
             )
         )

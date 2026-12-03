@@ -83,6 +83,7 @@ class UserHealthPrefsManager(context: Context) {
         private const val KEY_VITALES_JSON = "signos_vitales_json"
         private const val KEY_RECETAS_JSON = "recetas_guardadas_json"
         private const val KEY_HISTORIAL_BUSQUEDAS = "historial_busquedas_json"
+        private const val KEY_MOCHILA_ITEMS = "mochila_emergencia_items_set"
     }
 
     private val appContext = context.applicationContext
@@ -90,6 +91,18 @@ class UserHealthPrefsManager(context: Context) {
 
     private val _favoritosIds = MutableStateFlow(cargarFavoritos())
     val favoritosIds: StateFlow<Set<String>> = _favoritosIds.asStateFlow()
+
+    private val _mochilaItemsMarcados = MutableStateFlow(
+        prefs.getStringSet(KEY_MOCHILA_ITEMS, emptySet())?.toSet() ?: emptySet()
+    )
+    val mochilaItemsMarcados: StateFlow<Set<String>> = _mochilaItemsMarcados.asStateFlow()
+
+    fun toggleMochilaItem(itemId: String) {
+        val next = _mochilaItemsMarcados.value.toMutableSet()
+        if (!next.add(itemId)) next.remove(itemId)
+        prefs.edit().putStringSet(KEY_MOCHILA_ITEMS, next).apply()
+        _mochilaItemsMarcados.value = next
+    }
 
     private val _perfilesFamiliares = MutableStateFlow(cargarPerfilesFamiliares())
     val perfilesFamiliares: StateFlow<List<String>> = _perfilesFamiliares.asStateFlow()

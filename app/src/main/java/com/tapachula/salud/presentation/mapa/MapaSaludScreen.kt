@@ -80,6 +80,9 @@ fun MapaSaludScreen(
     repository: SaludTapachulaRepository,
     userHealthPrefsManager: UserHealthPrefsManager,
     centroInicialId: String? = null,
+    epicentroLat: Double? = null,
+    epicentroLon: Double? = null,
+    epicentroTitulo: String? = null,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -173,6 +176,14 @@ fun MapaSaludScreen(
         }
     }
 
+    LaunchedEffect(epicentroLat, epicentroLon, mapViewRef) {
+        if (epicentroLat != null && epicentroLon != null && mapViewRef != null) {
+            mapViewRef?.controller?.animateTo(GeoPoint(epicentroLat, epicentroLon))
+            mapViewRef?.controller?.setZoom(9.2)
+            centroSeleccionado = null
+        }
+    }
+
     LaunchedEffect(modoSoloOffline, mapViewRef) {
         mapViewRef?.setUseDataConnection(!modoSoloOffline)
     }
@@ -213,7 +224,7 @@ fun MapaSaludScreen(
                 mapView.onDetach()
             },
             update = { mapView ->
-                val tagKey = Pair(strings.languageCode, centrosMostrados.map { it.id })
+                val tagKey = Triple(strings.languageCode, centrosMostrados.map { it.id }, "${epicentroLat}_${epicentroLon}_${epicentroTitulo}")
                 if (mapView.tag == tagKey) return@AndroidView
 
                 val marcadoresAntiguos = mapView.overlays.filterIsInstance<Marker>()
@@ -242,6 +253,22 @@ fun MapaSaludScreen(
                         }
                     }
                     mapView.overlays.add(marker)
+                }
+
+                // Marcador destacado de epicentro sísmico cuando se abre desde Monitor de Sismos
+                if (epicentroLat != null && epicentroLon != null) {
+                    val eqMarker = Marker(mapView).apply {
+                        position = GeoPoint(epicentroLat, epicentroLon)
+                        title = epicentroTitulo ?: "Epicentro"
+                        setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_CENTER)
+                        icon = GradientDrawable().apply {
+                            shape = GradientDrawable.OVAL
+                            setColor(AndroidColor.parseColor("#DC2626"))
+                            setStroke(8, AndroidColor.parseColor("#FEF08A"))
+                            setSize(74, 74)
+                        }
+                    }
+                    mapView.overlays.add(eqMarker)
                 }
                 mapView.tag = tagKey
                 mapView.invalidate()

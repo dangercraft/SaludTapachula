@@ -33,6 +33,7 @@ import androidx.compose.material.icons.rounded.MyLocation
 import androidx.compose.material.icons.rounded.Phone
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Shield
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
@@ -57,6 +58,7 @@ import com.tapachula.salud.data.local.UserHealthPrefsManager
 import com.tapachula.salud.data.repository.SaludTapachulaRepository
 import com.tapachula.salud.domain.model.ContactoEmergencia
 import com.tapachula.salud.domain.model.GuiaPrimerosAuxilios
+import com.tapachula.salud.presentation.components.UrgenciaCercanaCard
 import com.tapachula.salud.presentation.theme.LocalAppExtraColors
 import com.tapachula.salud.presentation.theme.LocalAppStrings
 import com.tapachula.salud.util.CentroActionsHelper
@@ -68,6 +70,8 @@ fun EmergenciasScreen(
     onOpenTriaje: () -> Unit = {},
     onOpenIceQr: () -> Unit = {},
     onOpenPrevencion: () -> Unit = {},
+    onOpenSismos: () -> Unit = {},
+    onOpenMochila: () -> Unit = {},
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -75,6 +79,7 @@ fun EmergenciasScreen(
     val strings = LocalAppStrings.current
     val contactos = remember { repository.obtenerContactosEmergencia() }
     val guiasAuxilios = remember { repository.obtenerGuiasPrimerosAuxilios() }
+    val centros by repository.centrosFlow.collectAsState()
     val fichaIce by userHealthPrefsManager.fichaIce.collectAsState()
 
     val sosShareLauncher = rememberLauncherForActivityResult(
@@ -184,6 +189,64 @@ fun EmergenciasScreen(
                     }
                 }
             }
+        }
+
+        // ACCESOS RÁPIDOS DE PROTECCIÓN CIVIL: Sismos SSN · Mochila de Emergencia
+        item {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Surface(
+                    onClick = onOpenSismos,
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color(0xFFEA580C).copy(alpha = 0.12f),
+                    border = BorderStroke(0.75.dp, Color(0xFFEA580C).copy(alpha = 0.40f)),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp)
+                    ) {
+                        Icon(Icons.Rounded.Warning, null, tint = Color(0xFFEA580C), modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = strings["sismos_tile_short"],
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                    }
+                }
+                Surface(
+                    onClick = onOpenMochila,
+                    shape = RoundedCornerShape(14.dp),
+                    color = Color(0xFF0284C7).copy(alpha = 0.12f),
+                    border = BorderStroke(0.75.dp, Color(0xFF0284C7).copy(alpha = 0.40f)),
+                    modifier = Modifier.weight(1f)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.Center,
+                        modifier = Modifier.padding(vertical = 10.dp, horizontal = 8.dp)
+                    ) {
+                        Icon(Icons.Rounded.Shield, null, tint = Color(0xFF0284C7), modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(
+                            text = strings["mochila_title_short"],
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            maxLines = 1
+                        )
+                    }
+                }
+            }
+        }
+
+        // HOSPITAL 24H Y FARMACIA MÁS CERCANOS EN 1 TOQUE
+        item {
+            UrgenciaCercanaCard(centros = centros)
         }
 
         // BANNER PRINCIPAL 911

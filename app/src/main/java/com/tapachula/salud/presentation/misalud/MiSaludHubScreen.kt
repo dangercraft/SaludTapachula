@@ -26,6 +26,7 @@ import androidx.compose.material.icons.rounded.Badge
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.MedicalInformation
+import androidx.compose.material.icons.rounded.PictureAsPdf
 import androidx.compose.material.icons.rounded.QrCode2
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Watch
@@ -47,16 +48,19 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.tapachula.salud.data.alarms.MedicationAlarmManager
 import com.tapachula.salud.data.cartilla.CartillaDigitalManager
+import com.tapachula.salud.data.citas.CitasAgendaManager
 import com.tapachula.salud.data.health.HealthConnectManager
 import com.tapachula.salud.data.local.UserHealthPrefsManager
 import com.tapachula.salud.data.repository.SaludTapachulaRepository
 import com.tapachula.salud.presentation.theme.LocalAppExtraColors
 import com.tapachula.salud.presentation.theme.LocalAppStrings
+import com.tapachula.salud.util.ResumenClinicoPdfGenerator
 
 /**
  * Centro unificado "Mi Salud": agrupa de forma clara e intuitiva todo el expediente personal
@@ -69,6 +73,7 @@ fun MiSaludHubScreen(
     alarmManager: MedicationAlarmManager,
     healthConnectManager: HealthConnectManager,
     cartillaManager: CartillaDigitalManager,
+    citasAgendaManager: CitasAgendaManager,
     onOpenCartilla: () -> Unit,
     onOpenMedicinas: () -> Unit,
     onOpenSmartwatch: () -> Unit,
@@ -77,6 +82,7 @@ fun MiSaludHubScreen(
     onOpenPerfil: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
     val extraColors = LocalAppExtraColors.current
     val strings = LocalAppStrings.current
 
@@ -87,6 +93,7 @@ fun MiSaludHubScreen(
     val vitales by userHealthPrefsManager.lecturasVitales.collectAsState()
     val cartillas by cartillaManager.cartillas.collectAsState()
     val hcSnapshot by healthConnectManager.snapshot.collectAsState()
+    val citasAgendadas by citasAgendaManager.citas.collectAsState()
 
     val cartillaActual = cartillas[perfilActivo]
     val alarmasActivas = remember(recordatorios) { recordatorios.filter { it.activo } }
@@ -282,13 +289,38 @@ fun MiSaludHubScreen(
         }
 
         item {
+            val citasBadge = if (citasAgendadas.isNotEmpty()) {
+                strings.fmt("citas_agenda_badge", citasAgendadas.size)
+            } else {
+                strings.fmt("metric_portales", totalPortales)
+            }
             MiSaludActionCard(
                 icon = Icons.Rounded.CalendarMonth,
                 accent = MaterialTheme.colorScheme.secondary,
                 title = strings["tile_citas"],
                 subtitle = strings["misalud_citas_sub"],
-                badge = strings.fmt("metric_portales", totalPortales),
+                badge = citasBadge,
                 onClick = onOpenCitas
+            )
+        }
+
+        item {
+            MiSaludActionCard(
+                icon = Icons.Rounded.PictureAsPdf,
+                accent = Color(0xFFDC2626),
+                title = strings["pdf_card_title"],
+                subtitle = strings["pdf_card_sub"],
+                badge = "PDF",
+                onClick = {
+                    ResumenClinicoPdfGenerator.generarYCompartir(
+                        context = context,
+                        userHealthPrefsManager = userHealthPrefsManager,
+                        alarmManager = alarmManager,
+                        cartillaManager = cartillaManager,
+                        citasManager = citasAgendaManager,
+                        strings = strings
+                    )
+                }
             )
         }
 

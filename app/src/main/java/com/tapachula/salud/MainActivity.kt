@@ -87,6 +87,9 @@ class MainActivity : ComponentActivity() {
         val medicationAlarmManager = app.medicationAlarmManager
         val healthConnectManager = app.healthConnectManager
         val cartillaManager = app.cartillaManager
+        val sismosManager = app.sismosManager
+        val climaSaludManager = app.climaSaludManager
+        val citasAgendaManager = app.citasAgendaManager
         val prefs = getSharedPreferences("salud_tapachula_prefs", Context.MODE_PRIVATE)
 
         setContent {
@@ -140,8 +143,14 @@ class MainActivity : ComponentActivity() {
 
                 LaunchedEffect(startRouteExtra) {
                     if (!startRouteExtra.isNullOrBlank()) {
-                        if (startRouteExtra == Screen.SaludConectada.route) {
-                            navController.navigate(Screen.SaludConectada.route) { launchSingleTop = true }
+                        if (startRouteExtra in setOf(
+                                Screen.SaludConectada.route,
+                                Screen.Sismos.route,
+                                Screen.Citas.route,
+                                Screen.MochilaEmergencia.route
+                            )
+                        ) {
+                            navController.navigate(startRouteExtra) { launchSingleTop = true }
                         } else {
                             navigateToTopLevelTab(navController, startRouteExtra)
                         }
@@ -222,7 +231,9 @@ class MainActivity : ComponentActivity() {
                                             Screen.Emergencias -> currentRoute in setOf(
                                                 Screen.Emergencias.route,
                                                 Screen.Triaje.route,
-                                                Screen.Prevencion.route
+                                                Screen.Prevencion.route,
+                                                Screen.Sismos.route,
+                                                Screen.MochilaEmergencia.route
                                             )
                                             else -> currentRoute == screen.route
                                         }
@@ -280,6 +291,9 @@ class MainActivity : ComponentActivity() {
                         medicationAlarmManager = medicationAlarmManager,
                         healthConnectManager = healthConnectManager,
                         cartillaManager = cartillaManager,
+                        sismosManager = sismosManager,
+                        climaSaludManager = climaSaludManager,
+                        citasAgendaManager = citasAgendaManager,
                         isDarkMode = isDarkMode,
                         onToggleTheme = alternarTema,
                         modifier = Modifier

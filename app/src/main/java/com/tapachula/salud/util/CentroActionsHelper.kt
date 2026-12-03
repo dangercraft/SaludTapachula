@@ -469,20 +469,61 @@ object CentroActionsHelper {
         ) to listOf("veterinaria", "mascotas", "antirrabica", "perros", "gatos", "salud animal")
     )
 
+    /**
+     * Coincidencia léxica segura sin colisiones por subcadena:
+     * - Frases multi-palabra: requieren coincidencia en límites de palabra dentro de [queryNormalizada].
+     * - Triggers cortos (<= 4 caracteres, ej. "tos", "pie", "ojo", "ct", "ent", "cat", "flu", "ear", "lab", "sien"):
+     *   solo coinciden como palabra completa (evita "piel"->"pie", "siento"->"sien"/"ent", "catarata"->"cat",
+     *   "fractura"->"ct", "bultos"->"tos", "flujo"->"flu", "labios"->"lab", "piojos"->"ojo").
+     * - Triggers largos (>= 5 caracteres): coinciden al inicio de una palabra (raíces como "dermatolog", "amigdal")
+     *   o con prefijo del usuario >= 5 caracteres.
+     */
+    fun coincideTriggerSeguro(
+        queryNormalizada: String,
+        tokens: List<String>,
+        trigger: String
+    ): Boolean {
+        val t = trigger.trim()
+        if (t.isEmpty()) return false
+        if (t.contains(' ')) {
+            val regex = Regex("(^|[^a-z0-9])${Regex.escape(t)}([^a-z0-9]|$)")
+            return regex.containsMatchIn(queryNormalizada)
+        }
+        val expandedTokens = if (tokens.isNotEmpty()) {
+            tokens
+        } else {
+            queryNormalizada.split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }
+        }
+        return if (t.length <= 4) {
+            expandedTokens.any { tok ->
+                tok == t || (t.length == 4 && variantesToken(tok).any { it == t })
+            }
+        } else {
+            expandedTokens.any { tok ->
+                variantesToken(tok).any { v ->
+                    v == t || v.startsWith(t) || (v.length >= 5 && t.startsWith(v))
+                }
+            }
+        }
+    }
+
     /** Detecta si la consulta del usuario corresponde a un síntoma clínico o estudio médico. */
     fun esBusquedaDeSintoma(query: String): Boolean {
         val norm = normalizarTexto(query.trim())
         if (norm.length < 2) return false
         if (norm in ABREVIATURAS_CORTAS.keys) return true
         if (norm.length < 3) return false
-        if (norm.contains("dolor") || norm.contains("duele") || norm.contains("sintoma") ||
-            norm.contains("malestar") || norm.contains("arde") || norm.contains("pica") ||
-            norm.contains("sangr") || norm.contains("pain")
-        ) {
+        val rawTokens = norm.split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }
+        val palabrasSintoma = setOf(
+            "dolor", "duele", "duelen", "sintoma", "sintomas", "malestar", "arde", "ardor",
+            "pica", "picazon", "comezon", "sangrado", "sangra", "hinchazon", "hinchado",
+            "pain", "ache", "symptom", "symptoms"
+        )
+        if (rawTokens.any { it in palabrasSintoma }) {
             return true
         }
         return MAPA_SINTOMAS_SERVICIOS.take(21).any { (triggers, _) ->
-            triggers.any { t -> norm.contains(t) }
+            triggers.any { t -> coincideTriggerSeguro(norm, rawTokens, t) }
         }
     }
 
@@ -536,14 +577,11 @@ object CentroActionsHelper {
             score += 45 + enNombre * 25 + enServicios * 15
         }
 
-        // 3) Expansión inteligente por síntomas, estudios y especialidades
+        // 3) Expansión inteligente por síntomas, estudios y especialidades (con límites de palabra seguros)
+        val todosTokensQuery = cleanQuery.split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }
         val gruposCoincidentes = MAPA_SINTOMAS_SERVICIOS.mapIndexedNotNull { idx, (triggers, targets) ->
             val match = triggers.any { trigger ->
-                cleanQuery.contains(trigger) || tokens.any { tok ->
-                    variantesToken(tok).any { v ->
-                        v.length >= 3 && (v.contains(trigger) || (trigger.length >= 4 && trigger.startsWith(v)))
-                    }
-                }
+                coincideTriggerSeguro(cleanQuery, todosTokensQuery, trigger)
             }
             if (match) idx to targets else null
         }

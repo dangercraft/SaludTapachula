@@ -12,8 +12,8 @@ android {
         applicationId = "com.tapachula.salud"
         minSdk = 26
         targetSdk = 34
-        versionCode = 20
-        versionName = "2.2.1"
+        versionCode = 21
+        versionName = "2.3.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -67,5 +67,6 @@ dependencies {
     implementation(libs.mlkit.text.recognition)
     implementation(libs.zxing.core)
 
+    testImplementation("junit:junit:4.13.2")
     debugImplementation(libs.androidx.ui.tooling)
 }

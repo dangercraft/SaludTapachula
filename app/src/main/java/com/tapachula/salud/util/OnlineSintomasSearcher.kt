@@ -35,11 +35,52 @@ sealed class EstadoBusquedaOnline {
 /**
  * Buscador médico en línea (cuando el teléfono tiene Wi-Fi o datos móviles).
  * Consulta sin llaves API las fuentes públicas oficiales MedlinePlus (NIH) y Wikipedia,
- * y convierte el resumen clínico en consejos estructurados antes de acudir a consulta en Tapachula.
+ * validando relevancia clínica real para evitar artículos irrelevantes o resultados erróneos.
  */
 object OnlineSintomasSearcher {
 
     private val cache = ConcurrentHashMap<String, ResultadoOrientacionOnline>()
+
+    private val STOPWORDS_ONLINE = setOf(
+        "de", "la", "el", "los", "las", "un", "una", "unos", "unas", "y", "o", "en",
+        "con", "sin", "por", "para", "del", "al", "me", "mi", "mis", "se", "su", "es",
+        "tengo", "siento", "estoy", "duele", "duelen", "mucho", "mucha", "muy", "poco",
+        "como", "que", "cual", "porque", "hace", "desde", "ayer", "hoy", "dias", "dia",
+        "sintoma", "sintomas", "curar", "quitar", "remedio", "ayuda", "busco", "quiero",
+        "necesito", "puedo", "salio", "salieron", "nota", "noto", "mal", "bien",
+        "the", "my", "have", "has", "feel", "feeling", "with", "and", "or", "in", "for",
+        "of", "a", "an", "what", "how", "why", "symptom", "symptoms", "help", "cure"
+    )
+
+    private val CONSULTAS_NO_CLINICAS = setOf(
+        "hola", "buenas", "gracias", "hospital", "clinica", "farmacia", "doctor", "medico",
+        "tapachula", "chiapas", "imss", "issste", "isstech", "salud digna", "cruz roja",
+        "laboratorio", "urgencias", "citas", "ambulancia", "telefono", "horario", "mapa"
+    )
+
+    private val INDICADORES_MEDICOS_ES = listOf(
+        "enfermedad", "trastorno", "afeccion", "sindrome", "infeccion", "inflamacion",
+        "sintoma", "dolor", "lesion", "organo", "tratamiento", "diagnostico", "medico",
+        "medica", "clinico", "clinica", "piel", "sangre", "virus", "bacteria", "hongo",
+        "parasito", "nervio", "musculo", "hueso", "articulacion", "estomago", "corazon",
+        "pulmon", "rinon", "higado", "intestino", "cerebro", "glandula", "hormona",
+        "alergia", "medicamento", "cirugia", "terapia", "patologia", "cronica", "aguda",
+        "fiebre", "ulcera", "tumor", "quiste", "fractura", "hemorragia", "herida", "salud"
+    )
+
+    private val INDICADORES_MEDICOS_EN = listOf(
+        "disease", "disorder", "condition", "syndrome", "infection", "inflammation",
+        "symptom", "pain", "injury", "organ", "treatment", "diagnosis", "medical",
+        "clinical", "skin", "blood", "virus", "bacteria", "fungus", "nerve", "muscle",
+        "bone", "joint", "stomach", "heart", "lung", "kidney", "liver", "intestine",
+        "brain", "gland", "hormone", "allergy", "medication", "surgery", "therapy",
+        "pathology", "chronic", "acute", "fever", "ulcer", "tumor", "cyst", "fracture"
+    )
+
+    private val TITULOS_GENERICOS_WIKI = setOf(
+        "medicina", "salud", "sintoma", "enfermedad", "dolor", "tratamiento", "diagnostico",
+        "medicine", "health", "symptom", "disease", "pain", "treatment", "diagnosis", "human"
+    )
 
     fun tieneConexionInternet(context: Context): Boolean {
         val cm = context.getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager
@@ -53,6 +94,87 @@ object OnlineSintomasSearcher {
         return hasCap && hasTransport
     }
 
+    /** Extrae los términos médicos nucleares eliminando muletillas conversacionales. */
+    internal fun extraerNucleoClinico(query: String): Pair<String, List<String>> {
+        val norm = CentroActionsHelper.normalizarTexto(query.trim())
+        val tokens = norm.split(Regex("[^a-z0-9]+"))
+            .filter { it.length >= 3 && it !in STOPWORDS_ONLINE }
+            .distinct()
+        val nucleo = tokens.joinToString(" ").ifBlank { norm }
+        return nucleo to tokens
+    }
+
+    /** Verifica si la consulta realmente parece un síntoma/enfermedad y no el nombre de una clínica o saludo. */
+    internal fun esConsultaValidaParaBusquedaOnline(query: String): Boolean {
+        val norm = CentroActionsHelper.normalizarTexto(query.trim())
+        if (norm.length < 3) return false
+        if (norm in CONSULTAS_NO_CLINICAS) return false
+        val (_, tokens) = extraerNucleoClinico(norm)
+        if (tokens.isEmpty()) return false
+        if (tokens.all { it in CONSULTAS_NO_CLINICAS }) return false
+        return true
+    }
+
+    /** Evalúa relevancia real entre los términos buscados y un candidato (título + resumen). */
+    internal fun calcularRelevanciaCandidato(
+        coreTokens: List<String>,
+        titulo: String,
+        resumen: String
+    ): Int {
+        if (coreTokens.isEmpty()) return 0
+        val titleNorm = CentroActionsHelper.normalizarTexto(titulo)
+        val titleWords = titleNorm.split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }
+        val sumNorm = CentroActionsHelper.normalizarTexto(resumen)
+        val sumWords = sumNorm.split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }
+
+        var titleMatches = 0
+        var summaryMatches = 0
+        for (tok in coreTokens) {
+            val inTitle = CentroActionsHelper.coincideTriggerSeguro(titleNorm, titleWords, tok)
+            val inSum = CentroActionsHelper.coincideTriggerSeguro(sumNorm, sumWords, tok)
+            if (inTitle) titleMatches++
+            if (inSum) summaryMatches++
+        }
+
+        if (titleMatches == 0 && summaryMatches == 0) return 0
+        // Si el usuario buscó varias palabras, exige que al menos la mitad aparezca o haya match directo en título
+        if (coreTokens.size >= 2 && titleMatches == 0 && summaryMatches * 2 < coreTokens.size) {
+            return 0
+        }
+
+        var score = titleMatches * 40 + summaryMatches * 15
+        val joined = coreTokens.joinToString(" ")
+        if (titleNorm == joined) score += 60
+        else if (titleNorm.contains(joined)) score += 30
+        return score
+    }
+
+    /** Verifica que un artículo de Wikipedia sea genuinamente médico y no una película, persona o página genérica. */
+    internal fun esArticuloMedicoValido(
+        coreTokens: List<String>,
+        titulo: String,
+        descripcion: String,
+        extracto: String,
+        pageType: String,
+        esIngles: Boolean
+    ): Boolean {
+        if (pageType.equals("disambiguation", ignoreCase = true)) return false
+        val titleNorm = CentroActionsHelper.normalizarTexto(titulo)
+        val coreJoined = coreTokens.joinToString(" ")
+        if (titleNorm in TITULOS_GENERICOS_WIKI && coreJoined != titleNorm) return false
+
+        val relevancia = calcularRelevanciaCandidato(coreTokens, titulo, "$descripcion $extracto")
+        if (relevancia < 25) return false
+
+        val textoNorm = CentroActionsHelper.normalizarTexto("$descripcion $extracto")
+        val palabras = textoNorm.split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }
+        val indicadores = if (esIngles) INDICADORES_MEDICOS_EN else INDICADORES_MEDICOS_ES
+        val hitsMedicos = indicadores.count { ind ->
+            CentroActionsHelper.coincideTriggerSeguro(textoNorm, palabras, ind)
+        }
+        return hitsMedicos >= 2
+    }
+
     suspend fun buscarOrientacionEnLinea(
         context: Context,
         query: String,
@@ -60,17 +182,19 @@ object OnlineSintomasSearcher {
     ): EstadoBusquedaOnline = withContext(Dispatchers.IO) {
         val limpia = query.trim()
         if (limpia.length < 3) return@withContext EstadoBusquedaOnline.Idle
+        if (!esConsultaValidaParaBusquedaOnline(limpia)) return@withContext EstadoBusquedaOnline.SinResultados
         if (!tieneConexionInternet(context)) return@withContext EstadoBusquedaOnline.Offline
 
         val usarIngles = languageCode.startsWith("en", ignoreCase = true)
-        val cacheKey = "${if (usarIngles) "en" else "es"}|${CentroActionsHelper.normalizarTexto(limpia)}"
+        val (nucleo, coreTokens) = extraerNucleoClinico(limpia)
+        val cacheKey = "${if (usarIngles) "en" else "es"}|$nucleo"
         cache[cacheKey]?.let {
             return@withContext EstadoBusquedaOnline.Exito(it)
         }
 
         val resultado = runCatching {
-            consultarMedlinePlus(limpia, usarIngles)
-                ?: consultarWikipedia(limpia, usarIngles)
+            consultarMedlinePlus(limpia, nucleo, coreTokens, usarIngles)
+                ?: consultarWikipedia(limpia, nucleo, coreTokens, usarIngles)
         }.getOrElse { err ->
             return@withContext EstadoBusquedaOnline.Error(
                 err.localizedMessage ?: "Error al consultar orientación en línea"
@@ -85,17 +209,26 @@ object OnlineSintomasSearcher {
         }
     }
 
-    private fun consultarMedlinePlus(query: String, usarIngles: Boolean): ResultadoOrientacionOnline? {
+    private data class MedlineDoc(
+        val title: String,
+        val summary: String,
+        val altTitle: String,
+        val url: String
+    )
+
+    private fun consultarMedlinePlus(
+        queryOriginal: String,
+        nucleo: String,
+        coreTokens: List<String>,
+        usarIngles: Boolean
+    ): ResultadoOrientacionOnline? {
         val db = if (usarIngles) "healthTopics" else "healthTopicsSpanish"
-        val encoded = URLEncoder.encode(query, "UTF-8")
-        val url = "https://wsearch.nlm.nih.gov/ws/query?db=$db&term=$encoded&retmax=3"
+        val encoded = URLEncoder.encode(nucleo, "UTF-8")
+        val url = "https://wsearch.nlm.nih.gov/ws/query?db=$db&term=$encoded&retmax=5"
         val xmlText = fetchHttpText(url, accept = "application/xml, text/xml")
         if (xmlText.isBlank()) return null
 
-        var bestUrl = ""
-        var bestTitle = ""
-        var bestSummary = ""
-
+        val docs = mutableListOf<MedlineDoc>()
         val parser = Xml.newPullParser()
         parser.setFeature(XmlPullParser.FEATURE_PROCESS_NAMESPACES, false)
         parser.setInput(StringReader(xmlText))
@@ -103,6 +236,7 @@ object OnlineSintomasSearcher {
         var insideDoc = false
         var currentDocUrl = ""
         var currentTitle = ""
+        var currentAltTitle = ""
         var currentSummary = ""
         var currentContentName = ""
 
@@ -115,6 +249,7 @@ object OnlineSintomasSearcher {
                             insideDoc = true
                             currentDocUrl = parser.getAttributeValue(null, "url").orEmpty()
                             currentTitle = ""
+                            currentAltTitle = ""
                             currentSummary = ""
                         }
                         "content" -> if (insideDoc) {
@@ -127,6 +262,7 @@ object OnlineSintomasSearcher {
                         val txt = parser.text.orEmpty()
                         when (currentContentName) {
                             "title" -> currentTitle += txt
+                            "altTitle" -> currentAltTitle += " $txt"
                             "FullSummary" -> currentSummary += txt
                         }
                     }
@@ -136,11 +272,10 @@ object OnlineSintomasSearcher {
                         "content" -> currentContentName = ""
                         "document" -> {
                             val cleanTitle = limpiarHtml(currentTitle)
+                            val cleanAlt = limpiarHtml(currentAltTitle)
                             val cleanSum = limpiarHtml(currentSummary)
-                            if (cleanTitle.isNotBlank() && cleanSum.length > 40 && bestTitle.isBlank()) {
-                                bestTitle = cleanTitle
-                                bestSummary = cleanSum
-                                bestUrl = currentDocUrl
+                            if (cleanTitle.isNotBlank() && cleanSum.length > 40) {
+                                docs.add(MedlineDoc(cleanTitle, cleanSum, cleanAlt, currentDocUrl))
                             }
                             insideDoc = false
                         }
@@ -150,23 +285,41 @@ object OnlineSintomasSearcher {
             eventType = parser.next()
         }
 
-        if (bestTitle.isBlank() || bestSummary.isBlank()) return null
+        if (docs.isEmpty()) return null
+
+        // Elegir el documento con mayor relevancia real contra los tokens clínicos del usuario
+        val mejor = docs
+            .map { doc ->
+                val rel = calcularRelevanciaCandidato(
+                    coreTokens = coreTokens,
+                    titulo = "${doc.title} ${doc.altTitle}",
+                    resumen = doc.summary
+                )
+                doc to rel
+            }
+            .filter { it.second >= 15 }
+            .maxByOrNull { it.second }
+            ?.first ?: return null
 
         return construirResultadoDesdeTexto(
-            query = query,
-            titulo = bestTitle,
-            resumenCompleto = bestSummary,
+            query = queryOriginal,
+            titulo = mejor.title,
+            resumenCompleto = mejor.summary,
             fuenteNombre = "MedlinePlus (NIH)",
-            fuenteUrl = bestUrl.ifBlank { "https://medlineplus.gov/spanish/" },
+            fuenteUrl = mejor.url.ifBlank { "https://medlineplus.gov/spanish/" },
             esIngles = usarIngles
         )
     }
 
-    private fun consultarWikipedia(query: String, usarIngles: Boolean): ResultadoOrientacionOnline? {
+    private fun consultarWikipedia(
+        queryOriginal: String,
+        nucleo: String,
+        coreTokens: List<String>,
+        usarIngles: Boolean
+    ): ResultadoOrientacionOnline? {
         val lang = if (usarIngles) "en" else "es"
-        val hint = if (usarIngles) "$query symptom medical" else "$query síntoma medicina salud"
-        val encoded = URLEncoder.encode(hint, "UTF-8")
-        val searchUrl = "https://$lang.wikipedia.org/w/api.php?action=query&list=search&srsearch=$encoded&format=json&utf8=1&srlimit=3"
+        val encoded = URLEncoder.encode(nucleo, "UTF-8")
+        val searchUrl = "https://$lang.wikipedia.org/w/api.php?action=query&list=search&srsearch=$encoded&format=json&utf8=1&srlimit=5"
         val searchRaw = fetchHttpText(searchUrl, accept = "application/json")
         if (searchRaw.isBlank()) return null
 
@@ -175,30 +328,48 @@ object OnlineSintomasSearcher {
             ?.optJSONArray("search") ?: return null
         if (searchArr.length() == 0) return null
 
-        val pageTitle = searchArr.optJSONObject(0)?.optString("title")?.takeIf { it.isNotBlank() }
-            ?: return null
-        val encodedTitle = URLEncoder.encode(pageTitle.replace(" ", "_"), "UTF-8")
-        val summaryUrl = "https://$lang.wikipedia.org/api/rest_v1/page/summary/$encodedTitle"
-        val sumRaw = fetchHttpText(summaryUrl, accept = "application/json")
-        if (sumRaw.isBlank()) return null
+        var bestResult: Pair<ResultadoOrientacionOnline, Int>? = null
+        val maxToCheck = minOf(searchArr.length(), 4)
+        for (i in 0 until maxToCheck) {
+            val pageTitle = searchArr.optJSONObject(i)?.optString("title")?.takeIf { it.isNotBlank() }
+                ?: continue
+            val encodedTitle = URLEncoder.encode(pageTitle.replace(" ", "_"), "UTF-8")
+            val summaryUrl = "https://$lang.wikipedia.org/api/rest_v1/page/summary/$encodedTitle"
+            val sumRaw = fetchHttpText(summaryUrl, accept = "application/json")
+            if (sumRaw.isBlank()) continue
 
-        val sumJson = JSONObject(sumRaw)
-        val extract = sumJson.optString("extract").trim()
-        if (extract.length < 40) return null
-        val pageUrl = sumJson.optJSONObject("content_urls")
-            ?.optJSONObject("desktop")
-            ?.optString("page")
-            ?.takeIf { it.isNotBlank() }
-            ?: "https://$lang.wikipedia.org/wiki/$encodedTitle"
+            val sumJson = runCatching { JSONObject(sumRaw) }.getOrNull() ?: continue
+            val pageType = sumJson.optString("type", "")
+            val title = sumJson.optString("title", pageTitle)
+            val description = sumJson.optString("description", "")
+            val extract = sumJson.optString("extract", "").trim()
+            if (extract.length < 40) continue
 
-        return construirResultadoDesdeTexto(
-            query = query,
-            titulo = sumJson.optString("title", pageTitle),
-            resumenCompleto = extract,
-            fuenteNombre = if (usarIngles) "Wikipedia Health" else "Wikipedia Salud",
-            fuenteUrl = pageUrl,
-            esIngles = usarIngles
-        )
+            if (!esArticuloMedicoValido(coreTokens, title, description, extract, pageType, usarIngles)) {
+                continue
+            }
+
+            val score = calcularRelevanciaCandidato(coreTokens, title, "$description $extract")
+            val pageUrl = sumJson.optJSONObject("content_urls")
+                ?.optJSONObject("desktop")
+                ?.optString("page")
+                ?.takeIf { it.isNotBlank() }
+                ?: "https://$lang.wikipedia.org/wiki/$encodedTitle"
+
+            val res = construirResultadoDesdeTexto(
+                query = queryOriginal,
+                titulo = title,
+                resumenCompleto = extract,
+                fuenteNombre = if (usarIngles) "Wikipedia Health" else "Wikipedia Salud",
+                fuenteUrl = pageUrl,
+                esIngles = usarIngles
+            )
+            if (bestResult == null || score > bestResult.second) {
+                bestResult = res to score
+            }
+        }
+
+        return bestResult?.first
     }
 
     private fun construirResultadoDesdeTexto(
@@ -228,12 +399,13 @@ object OnlineSintomasSearcher {
         }.take(2)
 
         val normResumen = CentroActionsHelper.normalizarTexto("$titulo $resumenCompleto $query")
+        val tokensResumen = normResumen.split(Regex("[^a-z0-9]+")).filter { it.isNotEmpty() }
         val urgente = listOf(
             "infarto", "emergencia", "urgencia", "hemorragia", "embolia", "shock",
-            "anafilaxia", "convulsion", "respirar", "hearth attack", "stroke", "emergency"
-        ).any { normResumen.contains(it) }
+            "anafilaxia", "convulsion", "respirar", "heart attack", "stroke", "emergency"
+        ).any { CentroActionsHelper.coincideTriggerSeguro(normResumen, tokensResumen, it) }
 
-        val especialidadSugerida = inferirEspecialidadTapachula(normResumen, esIngles)
+        val especialidadSugerida = inferirEspecialidadTapachula(normResumen, tokensResumen, esIngles)
 
         val pasos = if (esIngles) {
             buildList {
@@ -284,27 +456,28 @@ object OnlineSintomasSearcher {
         )
     }
 
-    private fun inferirEspecialidadTapachula(norm: String, esIngles: Boolean): String {
+    private fun inferirEspecialidadTapachula(norm: String, tokens: List<String>, esIngles: Boolean): String {
+        fun hasAny(list: List<String>) = list.any { CentroActionsHelper.coincideTriggerSeguro(norm, tokens, it) }
         return when {
-            listOf("piel", "dermat", "sarpullido", "hongo", "skin", "rash").any { norm.contains(it) } ->
+            hasAny(listOf("piel", "dermat", "sarpullido", "hongo", "skin", "rash")) ->
                 if (esIngles) "a Dermatologist" else "Dermatología"
-            listOf("corazon", "cardio", "arritmia", "presion", "heart").any { norm.contains(it) } ->
+            hasAny(listOf("corazon", "cardio", "arritmia", "presion", "heart")) ->
                 if (esIngles) "a Cardiologist" else "Cardiología"
-            listOf("estomago", "gastr", "higado", "intestin", "colon", "stomach").any { norm.contains(it) } ->
+            hasAny(listOf("estomago", "gastr", "higado", "intestin", "colon", "stomach")) ->
                 if (esIngles) "a Gastroenterologist" else "Gastroenterología"
-            listOf("hueso", "articul", "espalda", "rodilla", "fractur", "tendon", "bone", "joint").any { norm.contains(it) } ->
+            hasAny(listOf("hueso", "articul", "espalda", "rodilla", "fractur", "tendon", "bone", "joint")) ->
                 if (esIngles) "an Orthopedist" else "Traumatología u Ortopedia"
-            listOf("ojo", "vista", "retina", "eye", "vision").any { norm.contains(it) } ->
+            hasAny(listOf("ojo", "ojos", "vista", "retina", "eye", "eyes", "vision")) ->
                 if (esIngles) "an Ophthalmologist" else "Oftalmología"
-            listOf("oido", "nariz", "garganta", "sinus", "ear", "throat").any { norm.contains(it) } ->
+            hasAny(listOf("oido", "nariz", "garganta", "sinus", "ear", "throat")) ->
                 if (esIngles) "an ENT Specialist" else "Otorrinolaringología"
-            listOf("orina", "rinon", "prostata", "kidney", "urinary").any { norm.contains(it) } ->
+            hasAny(listOf("orina", "rinon", "prostata", "kidney", "urinary")) ->
                 if (esIngles) "a Urologist" else "Urología"
-            listOf("embaraz", "utero", "ovario", "menstru", "pregnan", "gyne").any { norm.contains(it) } ->
+            hasAny(listOf("embaraz", "utero", "ovario", "menstru", "pregnan", "gyne")) ->
                 if (esIngles) "a Gynecologist" else "Ginecología"
-            listOf("tiroides", "diabet", "hormon", "thyroid").any { norm.contains(it) } ->
+            hasAny(listOf("tiroides", "diabet", "hormon", "thyroid")) ->
                 if (esIngles) "an Endocrinologist" else "Endocrinología"
-            listOf("sangre", "radiograf", "ultrasonido", "tomograf", "resonanc", "blood", "x-ray").any { norm.contains(it) } ->
+            hasAny(listOf("sangre", "radiograf", "ultrasonido", "tomograf", "resonanc", "blood", "x-ray")) ->
                 if (esIngles) "a Clinical Lab / Imaging Center" else "Laboratorio Clínico o Imagenología"
             else -> if (esIngles) "a General Physician" else "Médico General / Medicina Familiar"
         }

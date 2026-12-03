@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<network-security-config>
+    <!-- HTTPS estricto por defecto en toda la app -->
+    <base-config cleartextTrafficPermitted="false" />
+    <!-- Excepción quirúrgica únicamente para respaldo directo del RSS oficial del SSN (UNAM), que solo opera en HTTP -->
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">www.ssn.unam.mx</domain>
+        <domain includeSubdomains="false">www2.ssn.unam.mx</domain>
+    </domain-config>
+</network-security-config>

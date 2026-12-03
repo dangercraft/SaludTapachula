@@ -11,10 +11,13 @@ import androidx.navigation.compose.composable
 import androidx.navigation.navArgument
 import com.tapachula.salud.data.alarms.MedicationAlarmManager
 import com.tapachula.salud.data.cartilla.CartillaDigitalManager
+import com.tapachula.salud.data.citas.CitasAgendaManager
+import com.tapachula.salud.data.clima.ClimaSaludManager
 import com.tapachula.salud.data.health.HealthConnectManager
 import com.tapachula.salud.data.i18n.LanguagePackManager
 import com.tapachula.salud.data.local.UserHealthPrefsManager
 import com.tapachula.salud.data.repository.SaludTapachulaRepository
+import com.tapachula.salud.data.sismos.SismosManager
 import com.tapachula.salud.data.update.AppUpdateManager
 import com.tapachula.salud.domain.model.TipoCentro
 import com.tapachula.salud.presentation.cartilla.CartillaDigitalScreen
@@ -22,6 +25,7 @@ import com.tapachula.salud.presentation.centros.CentrosSaludScreen
 import com.tapachula.salud.presentation.citas.CitasMedicasScreen
 import com.tapachula.salud.presentation.emergencias.EmergenciasScreen
 import com.tapachula.salud.presentation.emergencias.EmergencyIceQrScreen
+import com.tapachula.salud.presentation.emergencias.MochilaEmergenciaScreen
 import com.tapachula.salud.presentation.idioma.LanguagePickerScreen
 import com.tapachula.salud.presentation.inicio.InicioScreen
 import com.tapachula.salud.presentation.mapa.MapaSaludScreen
@@ -30,6 +34,7 @@ import com.tapachula.salud.presentation.misalud.MiSaludHubScreen
 import com.tapachula.salud.presentation.perfil.PerfilScreen
 import com.tapachula.salud.presentation.prevencion.PrevencionScreen
 import com.tapachula.salud.presentation.saludconectada.HealthConnectScreen
+import com.tapachula.salud.presentation.sismos.SismosScreen
 import com.tapachula.salud.presentation.triaje.TriajeSintomasScreen
 
 /** Navega entre pestañas principales limpiando sub-rutas apiladas para que la barra inferior siempre responda. */
@@ -51,7 +56,8 @@ fun navigateToTopLevelTab(navController: NavHostController, route: String) {
     val isSameTabWithQueryArgs =
         (route == Screen.Mapa.route &&
             currentDestinationRoute?.startsWith("mapa") == true &&
-            navController.currentBackStackEntry?.arguments?.getString("centroId") != null) ||
+            (navController.currentBackStackEntry?.arguments?.getString("centroId") != null ||
+                navController.currentBackStackEntry?.arguments?.getString("epLat") != null)) ||
         (route == Screen.Centros.route &&
             currentDestinationRoute?.startsWith("centros") == true &&
             (!navController.currentBackStackEntry?.arguments?.getString("q").isNullOrEmpty() ||
@@ -80,6 +86,9 @@ fun AppNavHost(
     medicationAlarmManager: MedicationAlarmManager,
     healthConnectManager: HealthConnectManager,
     cartillaManager: CartillaDigitalManager,
+    sismosManager: SismosManager,
+    climaSaludManager: ClimaSaludManager,
+    citasAgendaManager: CitasAgendaManager,
     isDarkMode: Boolean,
     onToggleTheme: () -> Unit,
     modifier: Modifier = Modifier
@@ -97,6 +106,8 @@ fun AppNavHost(
                 alarmManager = medicationAlarmManager,
                 healthConnectManager = healthConnectManager,
                 cartillaManager = cartillaManager,
+                sismosManager = sismosManager,
+                climaSaludManager = climaSaludManager,
                 onNavigateTo = { route ->
                     val isTopTab = route in setOf(
                         Screen.Inicio.route,
@@ -171,6 +182,7 @@ fun AppNavHost(
                 alarmManager = medicationAlarmManager,
                 healthConnectManager = healthConnectManager,
                 cartillaManager = cartillaManager,
+                citasAgendaManager = citasAgendaManager,
                 onOpenCartilla = { navController.navigate(Screen.CartillaDigital.route) { launchSingleTop = true } },
                 onOpenMedicinas = { navController.navigate(Screen.Medicinas.route) { launchSingleTop = true } },
                 onOpenSmartwatch = { navController.navigate(Screen.SaludConectada.route) { launchSingleTop = true } },
@@ -186,14 +198,31 @@ fun AppNavHost(
                 userHealthPrefsManager = userHealthPrefsManager,
                 onOpenTriaje = { navController.navigate(Screen.Triaje.route) { launchSingleTop = true } },
                 onOpenIceQr = { navController.navigate(Screen.EmergencyIceQr.route) { launchSingleTop = true } },
-                onOpenPrevencion = { navController.navigate(Screen.Prevencion.route) { launchSingleTop = true } }
+                onOpenPrevencion = { navController.navigate(Screen.Prevencion.route) { launchSingleTop = true } },
+                onOpenSismos = { navController.navigate(Screen.Sismos.route) { launchSingleTop = true } },
+                onOpenMochila = { navController.navigate(Screen.MochilaEmergencia.route) { launchSingleTop = true } }
             )
         }
 
         composable(
-            route = "mapa?centroId={centroId}",
+            route = "mapa?centroId={centroId}&epLat={epLat}&epLon={epLon}&epTitle={epTitle}",
             arguments = listOf(
                 navArgument("centroId") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+                navArgument("epLat") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+                navArgument("epLon") {
+                    type = NavType.StringType
+                    nullable = true
+                    defaultValue = null
+                },
+                navArgument("epTitle") {
                     type = NavType.StringType
                     nullable = true
                     defaultValue = null
@@ -201,16 +230,24 @@ fun AppNavHost(
             )
         ) { backStackEntry ->
             val centroId = backStackEntry.arguments?.getString("centroId")
+            val epLat = backStackEntry.arguments?.getString("epLat")?.toDoubleOrNull()
+            val epLon = backStackEntry.arguments?.getString("epLon")?.toDoubleOrNull()
+            val epTitle = backStackEntry.arguments?.getString("epTitle")
             MapaSaludScreen(
                 repository = repository,
                 userHealthPrefsManager = userHealthPrefsManager,
-                centroInicialId = centroId
+                centroInicialId = centroId,
+                epicentroLat = epLat,
+                epicentroLon = epLon,
+                epicentroTitulo = epTitle
             )
         }
 
         composable(Screen.Citas.route) {
             CitasMedicasScreen(
                 repository = repository,
+                citasAgendaManager = citasAgendaManager,
+                userHealthPrefsManager = userHealthPrefsManager,
                 onOpenRecordatorios = {
                     navController.navigate(Screen.Medicinas.route) {
                         launchSingleTop = true
@@ -220,7 +257,44 @@ fun AppNavHost(
         }
 
         composable(Screen.Prevencion.route) {
-            PrevencionScreen(repository = repository)
+            PrevencionScreen(
+                repository = repository,
+                climaSaludManager = climaSaludManager
+            )
+        }
+
+        composable(Screen.Sismos.route) {
+            SismosScreen(
+                sismosManager = sismosManager,
+                onVerEpicentroEnMapa = { lat, lon, titulo ->
+                    val encTitle = Uri.encode(titulo)
+                    navController.navigate("mapa?epLat=$lat&epLon=$lon&epTitle=$encTitle") {
+                        launchSingleTop = true
+                    }
+                },
+                onOpenMochila = {
+                    navController.navigate(Screen.MochilaEmergencia.route) { launchSingleTop = true }
+                },
+                onVolver = {
+                    if (!navController.popBackStack()) {
+                        navigateToTopLevelTab(navController, Screen.Emergencias.route)
+                    }
+                }
+            )
+        }
+
+        composable(Screen.MochilaEmergencia.route) {
+            MochilaEmergenciaScreen(
+                userHealthPrefsManager = userHealthPrefsManager,
+                alarmManager = medicationAlarmManager,
+                onOpenCartilla = { navController.navigate(Screen.CartillaDigital.route) { launchSingleTop = true } },
+                onOpenIceQr = { navController.navigate(Screen.EmergencyIceQr.route) { launchSingleTop = true } },
+                onVolver = {
+                    if (!navController.popBackStack()) {
+                        navigateToTopLevelTab(navController, Screen.Emergencias.route)
+                    }
+                }
+            )
         }
 
         composable(Screen.Medicinas.route) {

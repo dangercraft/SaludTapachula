@@ -1,0 +1,8 @@
+name = "salud-tapachula-sismos"
+main = "sismos-worker.js"
+compatibility_date = "2026-11-01"
+
+# Dominio personalizado HTTPS bajo sevillalabs.org
+routes = [
+  { pattern = "sismos.sevillalabs.org", custom_domain = true }
+]

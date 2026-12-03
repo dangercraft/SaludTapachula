@@ -30,14 +30,17 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import com.tapachula.salud.data.clima.ClimaSaludManager
 import com.tapachula.salud.data.repository.SaludTapachulaRepository
 import com.tapachula.salud.domain.model.ConsejoSalud
+import com.tapachula.salud.presentation.components.ClimaSaludCard
 import com.tapachula.salud.presentation.theme.LocalAppExtraColors
 import com.tapachula.salud.presentation.theme.LocalAppStrings
 
 @Composable
 fun PrevencionScreen(
     repository: SaludTapachulaRepository,
+    climaSaludManager: ClimaSaludManager? = null,
     modifier: Modifier = Modifier
 ) {
     val extraColors = LocalAppExtraColors.current
@@ -92,6 +95,12 @@ fun PrevencionScreen(
                         )
                     }
                 }
+            }
+        }
+
+        if (climaSaludManager != null) {
+            item {
+                ClimaSaludCard(climaSaludManager = climaSaludManager)
             }
         }
 

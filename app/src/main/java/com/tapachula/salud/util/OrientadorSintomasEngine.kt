@@ -564,42 +564,70 @@ object OrientadorSintomasEngine {
         val rawNorm = CentroActionsHelper.normalizarTexto(query.trim())
         if (rawNorm.length < 2) return emptyList()
         val norm = if (rawNorm == "rx") "rayos x" else rawNorm
-        val tokens = norm.split(Regex("[\\s,.;:!?¿¡/\\-]+"))
+
+        val stopwords = setOf(
+            "de", "la", "el", "los", "las", "un", "una", "unos", "unas", "y", "o", "en",
+            "con", "sin", "por", "para", "del", "al", "me", "mi", "mis", "se", "su",
+            "dolor", "duele", "duelen", "tengo", "siento", "estoy", "mucho", "mucha", "muy",
+            "como", "que", "donde", "hacen", "hacer", "sacar", "sacarme", "puedo", "necesito",
+            "quiero", "busco", "mal", "bien", "hoy", "ayer", "desde", "hace", "dias", "dia",
+            "pain", "have", "feel", "feeling", "the", "my", "with", "and", "for"
+        )
+
+        val rawTokens = norm.split(Regex("[^a-z0-9]+"))
             .map { it.trim() }
+            .filter { it.isNotEmpty() }
             .map { if (it == "rx") "rayos x" else it }
             .flatMap { it.split(" ") }
-            .filter {
-                it.length >= 3 && it !in setOf(
-                    "dolor", "duele", "duelen", "tengo", "siento", "mucho", "mucha", "como",
-                    "para", "con", "sin", "por", "del", "que", "donde", "hacen", "hacer",
-                    "sacar", "sacarme", "puedo", "necesito", "quiero", "busco", "pain", "have", "feel"
-                )
-            }
             .distinct()
+
+        val tokens = rawTokens
+            .filter { it.length >= 2 && it !in stopwords }
+            .distinct()
+
+        // Si el usuario solo escribió palabras genéricas ("me siento mal", "tengo dolor") sin ningún término clínico
+        if (tokens.isEmpty()) return emptyList()
 
         val scored = todasLasGuias.mapNotNull { guia ->
             var score = 0
             val titleNorm = CentroActionsHelper.normalizarTexto(guia.titulo)
-            val causesNorm = CentroActionsHelper.normalizarTexto(guia.quePuedeSer)
-            if (titleNorm.contains(norm)) score += 10
-            if (causesNorm.contains(norm)) score += 5
+            val titleTokens = titleNorm.split(Regex("[^a-z0-9]+")).filter { it.length >= 3 && it !in stopwords }
 
-            guia.triggers.forEach { trig ->
-                if (norm.contains(trig)) {
-                    score += if (trig.length >= 5) 8 else 5
-                } else if (tokens.any { tok ->
-                        variantesPalabra(tok).any { v ->
-                            v.contains(trig) || (trig.length >= 4 && trig.startsWith(v))
-                        }
+            // Coincidencia de frase completa en título (solo si la consulta es suficientemente específica)
+            if (norm.length >= 5 && titleNorm.contains(norm)) {
+                score += 12
+            }
+
+            // Coincidencia segura por tokens en el título
+            tokens.forEach { tok ->
+                if (tok.length >= 4 && titleTokens.any { tt ->
+                        tt == tok || tt.startsWith(tok) || (tok.length >= 5 && tok.startsWith(tt))
                     }
                 ) {
-                    score += 4
+                    score += 6
                 }
             }
-            if (score > 0) guia to score else null
+
+            // Coincidencia segura de triggers con límites de palabra (cero falsos positivos por subcadena)
+            var triggerHits = 0
+            guia.triggers.forEach { trig ->
+                if (CentroActionsHelper.coincideTriggerSeguro(norm, tokens, trig)) {
+                    triggerHits++
+                    score += when {
+                        trig.contains(' ') -> 14 // Frase exacta (ej. "pie de atleta", "falta de aire")
+                        trig.length >= 5 -> 10
+                        else -> 7
+                    }
+                }
+            }
+
+            // Exige al menos 1 trigger válido o coincidencia fuerte en título (score >= 7)
+            if (triggerHits > 0 || score >= 12) guia to score else null
         }
 
+        val maxScore = scored.maxOfOrNull { it.second } ?: return emptyList()
         return scored
+            .filter { it.second >= (maxScore * 0.45).toInt().coerceAtLeast(7) }
             .sortedByDescending { it.second }
             .map { it.first }
     }

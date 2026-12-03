@@ -3,10 +3,13 @@ package com.tapachula.salud
 import android.app.Application
 import com.tapachula.salud.data.alarms.MedicationAlarmManager
 import com.tapachula.salud.data.cartilla.CartillaDigitalManager
+import com.tapachula.salud.data.citas.CitasAgendaManager
+import com.tapachula.salud.data.clima.ClimaSaludManager
 import com.tapachula.salud.data.health.HealthConnectManager
 import com.tapachula.salud.data.i18n.LanguagePackManager
 import com.tapachula.salud.data.local.UserHealthPrefsManager
 import com.tapachula.salud.data.repository.SaludTapachulaRepository
+import com.tapachula.salud.data.sismos.SismosManager
 import com.tapachula.salud.data.update.AppUpdateManager
 import org.osmdroid.config.Configuration
 import java.io.File
@@ -34,6 +37,15 @@ class SaludTapachulaApp : Application() {
     lateinit var cartillaManager: CartillaDigitalManager
         private set
 
+    lateinit var sismosManager: SismosManager
+        private set
+
+    lateinit var climaSaludManager: ClimaSaludManager
+        private set
+
+    lateinit var citasAgendaManager: CitasAgendaManager
+        private set
+
     override fun onCreate() {
         super.onCreate()
 
@@ -55,5 +67,10 @@ class SaludTapachulaApp : Application() {
         }
         healthConnectManager = HealthConnectManager(this)
         cartillaManager = CartillaDigitalManager(this)
+        sismosManager = SismosManager(this) { languagePackManager.currentStrings }
+        climaSaludManager = ClimaSaludManager(this)
+        citasAgendaManager = CitasAgendaManager(this) { languagePackManager.currentStrings }.apply {
+            reprogramarTodas()
+        }
     }
 }
